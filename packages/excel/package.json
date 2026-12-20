@@ -1,0 +1,8 @@
+{
+  "name": "@theziz/office-excel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Theziz Excel office component (office.excel)",
+  "type": "module",
+  "main": "dist/index.cjs"
+}

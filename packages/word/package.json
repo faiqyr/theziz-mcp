@@ -1,0 +1,8 @@
+{
+  "name": "@theziz/office-word",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Theziz Word office component (office.word)",
+  "type": "module",
+  "main": "dist/index.cjs"
+}

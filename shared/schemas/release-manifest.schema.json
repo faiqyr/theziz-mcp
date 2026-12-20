@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Theziz Office Release Manifest",
+  "description": "Schema for dist/manifest.json — the signed release catalog.",
+  "type": "object",
+  "required": ["catalogTag", "generatedAt", "components"],
+  "additionalProperties": true,
+  "properties": {
+    "catalogTag": { "type": "string", "minLength": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "version", "platform", "architecture", "zipFile", "sha256", "size", "assetUrl"],
+        "additionalProperties": true,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+          "platform": { "type": "string", "minLength": 1 },
+          "architecture": { "type": "string", "minLength": 1 },
+          "zipFile": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+\\.zip$",
+            "description": "Flat file name; no path separators or traversal"
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 },
+          "assetUrl": {
+            "type": "string",
+            "pattern": "^https://github\\.com/faiqyr/theziz-mcp/releases/download/[^/\\s]+/[^/\\s]+\\.zip$"
+          }
+        }
+      }
+    }
+  }
+}

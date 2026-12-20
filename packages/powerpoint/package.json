@@ -1,0 +1,8 @@
+{
+  "name": "@theziz/office-powerpoint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Theziz PowerPoint office component (office.powerpoint)",
+  "type": "module",
+  "main": "dist/index.cjs"
+}

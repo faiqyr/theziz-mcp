@@ -1,0 +1,25 @@
+{
+  "name": "theziz-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Public release distribution for Theziz Office Components (office.word, office.excel, office.powerpoint, office.pdf)",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build-components.mjs",
+    "package": "node scripts/package-components.mjs",
+    "manifest": "node scripts/generate-manifest.mjs",
+    "sign": "node scripts/sign-manifest.mjs",
+    "keys": "node scripts/generate-keys.mjs",
+    "test": "node --test tests/",
+    "release": "npm run build && npm run package && npm run manifest && npm run sign"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

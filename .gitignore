@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+**/dist/
+dist/
+
+# Signing keys — private key material must never be committed.
+# office-update-private.pem lives in .keys/ (or outside the repo entirely).
+# office-update-public.pem is safe to embed in theziz-desktop and IS committed.
+.keys/
+*.pem
+!office-update-public.pem
+
+# Env / secrets
+.env
+.env.*
+
+# Logs and OS noise
+*.log
+.DS_Store
+Thumbs.db
