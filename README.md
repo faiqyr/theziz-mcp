@@ -69,7 +69,7 @@ Each `packages/<name>/component.json` describes one shippable component:
 {
   "id": "office.word",
   "name": "TheZiz Word",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
@@ -113,11 +113,11 @@ Node.js >= 18 on the host.
 **Global install from a GitHub Release (no npm account needed):**
 
 ```powershell
-npm install -g https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.3/theziz-word-mcp-1.2.1.tgz
+npm install -g https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.4/theziz-word-mcp-1.2.2.tgz
 theziz-word-mcp
 ```
 
-Swap `theziz-word-mcp-1.2.1.tgz` for `theziz-excel-mcp-1.0.0.tgz` or
+Swap `theziz-word-mcp-1.2.2.tgz` for `theziz-excel-mcp-1.0.0.tgz` or
 `theziz-powerpoint-mcp-1.0.0.tgz` to install only that component.
 
 **MCP client config (Claude Desktop, Cursor, VS Code, Codex, or Theziz
@@ -128,7 +128,7 @@ Swap `theziz-word-mcp-1.2.1.tgz` for `theziz-excel-mcp-1.0.0.tgz` or
   "mcpServers": {
     "theziz-word": {
       "command": "npx",
-      "args": ["-y", "https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.3/theziz-word-mcp-1.2.1.tgz"]
+      "args": ["-y", "https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.4/theziz-word-mcp-1.2.2.tgz"]
     }
   }
 }
@@ -171,7 +171,7 @@ keep their previous `assetUrl`, so old release assets are never invalidated.
 Delete `dist/manifest.json` before a fresh release if no prior manifest was
 actually published.
 
-## Cutting a release (e.g. `v1.0.3`)
+## Cutting a release (e.g. `v1.0.4`)
 
 1. Bump the component version in `packages/<name>/component.json` (and its
    `package.json`) and update its `changelog`.
@@ -184,11 +184,11 @@ actually published.
    npm run build
    npm run package
    npm run pack:mcp
-   npm run manifest -- --tag=v1.0.3 --catalog-version=1.0.3 --min-app-version=1.0.0
+   npm run manifest -- --tag=v1.0.4 --catalog-version=1.0.4 --min-app-version=1.0.0
    npm run sign
    ```
 
-4. Create the GitHub release **`v1.0.3`** (Latest, not Draft/Pre-release) and
+4. Create the GitHub release **`v1.0.4`** (Latest, not Draft/Pre-release) and
    upload **all** of:
    - `dist/components/*.zip` (OTA components — required by `assetUrl`s)
    - `dist/npm/*.tgz` (standalone MCP tarballs)
