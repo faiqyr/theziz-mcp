@@ -24,6 +24,21 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9._-]+$",
       "description": "Entry file name relative to ZIP root; must not contain path separators or traversal"
+    },
+    "expectedTools": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Tool names the component is expected to implement; used by the updater health check"
+    },
+    "tools": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "Optional OpenAI-style function definitions ({type:'function',function:{name,description,parameters}}) advertised to the host"
+    },
+    "changelog": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional release notes bullets copied into the manifest entry"
     }
   }
 }

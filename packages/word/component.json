@@ -6,6 +6,102 @@
   "platform": "win32",
   "architecture": "x64",
   "entry": "index.cjs",
+  "expectedTools": [
+    "create_docx",
+    "read_docx",
+    "edit_docx_sections",
+    "export_formatted_thesis",
+    "word_com_status"
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "create_docx",
+        "description": "Create a new .docx document. Returns base64-encoded DOCX bytes.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "paragraphs": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_docx",
+        "description": "Extract plain text from a .docx file. Input is base64-encoded DOCX bytes.",
+        "parameters": {
+          "type": "object",
+          "required": ["contentBase64"],
+          "properties": { "contentBase64": { "type": "string" } }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "edit_docx_sections",
+        "description": "Apply literal find/replace edits and/or append paragraphs inside word/document.xml.",
+        "parameters": {
+          "type": "object",
+          "required": ["contentBase64"],
+          "properties": {
+            "contentBase64": { "type": "string" },
+            "replacements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["find", "replace"],
+                "properties": {
+                  "find": { "type": "string" },
+                  "replace": { "type": "string" }
+                }
+              }
+            },
+            "append": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "export_formatted_thesis",
+        "description": "Generate a formatted thesis .docx with title, optional subtitle/author, and headed sections.",
+        "parameters": {
+          "type": "object",
+          "required": ["title"],
+          "properties": {
+            "title": { "type": "string" },
+            "subtitle": { "type": "string" },
+            "author": { "type": "string" },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["heading"],
+                "properties": {
+                  "heading": { "type": "string" },
+                  "paragraphs": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "word_com_status",
+        "description": "Report whether the (future) Word COM automation adapter is available on this host.",
+        "parameters": { "type": "object", "properties": {} }
+      }
+    }
+  ],
   "changelog": [
     "Upgrade available for Theziz Desktop: office.word 1.2.0 -> 1.2.1.",
     "Bug fixes and stability improvements for DOCX read/create/edit tools.",

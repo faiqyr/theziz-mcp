@@ -26,8 +26,11 @@
  *                      catalog. --min-app-version=<v> arg, MIN_APP_VERSION env,
  *                      else "1.0.0".
  *
- * If a component.json contains a `changelog` array of strings, it is copied
- * into that component's manifest entry verbatim.
+ * If a component.json contains a `changelog` array of strings, an
+ * `expectedTools` array of tool-name strings, or a `tools` array of
+ * OpenAI-style function definitions, they are copied into that component's
+ * manifest entry verbatim so the updater can health-check the tool surface
+ * without downloading the ZIP.
  */
 import { readdirSync, readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -129,6 +132,12 @@ export function generateManifest({ catalogTag, catalogVersion, minAppVersion } =
     };
     if (Array.isArray(c.changelog) && c.changelog.every((s) => typeof s === "string")) {
       entry.changelog = c.changelog;
+    }
+    if (Array.isArray(c.expectedTools) && c.expectedTools.every((s) => typeof s === "string")) {
+      entry.expectedTools = c.expectedTools;
+    }
+    if (Array.isArray(c.tools)) {
+      entry.tools = c.tools;
     }
     components.push(entry);
     console.log(`[manifest] ${key}: new/changed -> ${assetUrlFor(tag, zipFile)}`);

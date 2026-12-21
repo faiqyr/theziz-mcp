@@ -5,5 +5,16 @@
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
-  "entry": "index.cjs"
+  "entry": "index.cjs",
+  "expectedTools": ["status"],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "status",
+        "description": "Report component status. office.powerpoint tools are not implemented yet.",
+        "parameters": { "type": "object", "properties": {} }
+      }
+    }
+  ]
 }

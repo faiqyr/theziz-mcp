@@ -48,13 +48,20 @@ Each `packages/<name>/component.json` describes one shippable component:
   "platform": "win32",
   "architecture": "x64",
   "entry": "index.cjs",
+  "expectedTools": ["create_docx", "read_docx", "edit_docx_sections", "export_formatted_thesis", "word_com_status"],
+  "tools": [{ "type": "function", "function": { "name": "...", "description": "...", "parameters": {} } }],
   "changelog": ["..."]
 }
 ```
 
-`entry` must be a flat file name inside the ZIP (no path separators). An
-optional `changelog` array of strings is copied into the release manifest
-entry for that component version.
+`entry` must be a flat file name inside the ZIP (no path separators).
+Optional fields, all copied verbatim into the component's release-manifest
+entry so the updater can health-check without downloading the ZIP:
+
+- `expectedTools` — array of tool-name strings the component must implement.
+- `tools` — OpenAI-style `{type:"function",function:{name,description,parameters}}`
+  definitions the host can advertise directly.
+- `changelog` — release notes bullets for this component version.
 
 ## Release pipeline
 
