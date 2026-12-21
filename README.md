@@ -1,24 +1,41 @@
 # theziz-mcp
 
-Public release distribution repo for **Theziz Office Components** — the signed,
-versioned catalog that Theziz Desktop uses to detect and install component
-updates (`office.word`, `office.excel`, `office.powerpoint`, ...).
+Public release distribution repo for **Theziz Office Components** — a
+dual-mode monorepo where every package under `packages/` ships BOTH:
+
+1. a **built-in OTA component** for Theziz Desktop (signed `manifest.json` +
+   `manifest.sig` + `dist/components/*.zip`), and
+2. a **standalone MCP server over stdio** installable per-package from the
+   terminal (`dist/npm/*.tgz`, ready for `npm publish` / `npx`).
+
+Components: `office.word`, `office.excel`, `office.powerpoint`.
 
 ## Repository layout
 
 ```
 theziz-mcp/
 ├── packages/                  # Component sources — one folder per component
-│   ├── word/                  #   office.word  (component.json, src/, dist/)
-│   ├── excel/                 #   office.excel
-│   └── powerpoint/            #   office.powerpoint
+│   ├── word/                  #   office.word
+│   │   ├── component.json     #     OTA manifest (id/version/expectedTools/tools)
+│   │   ├── package.json       #     theziz-word-mcp (bin -> dist/mcp.cjs)
+│   │   └── src/
+│   │       ├── tools.ts       #       single source: tool defs + handlers
+│   │       ├── index.ts       #       -> dist/index.cjs (Desktop component)
+│   │       ├── mcp.ts         #       -> dist/mcp.cjs   (MCP stdio server)
+│   │       ├── docx.ts        #       real OOXML implementation
+│   │       └── com.ts         #       COM adapter stub (unimplemented)
+│   ├── excel/                 #   office.excel (scaffold: status tool only)
+│   └── powerpoint/            #   office.powerpoint (scaffold: status tool only)
 ├── shared/
 │   ├── schemas/               #   component.json + manifest.json validators
 │   └── types/                 #   shared TypeScript contract types
-├── scripts/                   #   build / package / manifest / sign pipeline
-├── tests/                     #   node --test unit tests
-├── dist/                      #   build output (gitignored): components/*.zip,
-│                              #   manifest.json, manifest.sig
+├── scripts/                   #   build / package / pack / manifest / sign
+├── tests/                     #   node --test unit + live MCP stdio tests
+├── dist/                      #   build output (gitignored)
+│   ├── components/*.zip       #     OTA component ZIPs for Theziz Desktop
+│   ├── npm/*.tgz              #     standalone per-package MCP tarballs
+│   ├── manifest.json          #     signed release catalog
+│   └── manifest.sig           #     raw Ed25519 signature (64 bytes)
 ├── .keys/                     #   office-update-private.pem (gitignored — NEVER commit)
 ├── office-update-public.pem   #   Ed25519 public key embedded in theziz-desktop
 └── .github/workflows/test.yml #   CI: npm ci && npm test && npm run build
@@ -29,11 +46,20 @@ theziz-mcp/
 This repo is a **monorepo distribution channel**, not an application. Each
 office component is an independent release artifact with its own
 `component.json`, semver, and changelog, but they share one build pipeline,
-signing key, and release manifest. Keeping them under `packages/<name>/`
-lets `scripts/build-components.mjs`, `package-components.mjs`, and
-`generate-manifest.mjs` discover and iterate over every component uniformly
-(`packages/*` npm workspaces) without flattening unrelated components into
-the repo root.
+signing key, release manifest, AND the same tool implementations power both
+distribution modes. Keeping them under `packages/<name>/` lets
+`scripts/build-components.mjs`, `package-components.mjs`,
+`pack-mcp.mjs`, and `generate-manifest.mjs` discover and iterate over every
+component uniformly (`packages/*` npm workspaces) without flattening
+unrelated components into the repo root.
+
+### Implementation status (honest)
+
+| Package | Real working tools | Stubs |
+| ------- | ------------------ | ----- |
+| `office.word` | `create_docx`, `read_docx`, `edit_docx_sections`, `export_formatted_thesis` — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
+| `office.excel` | — | scaffold: only `status` (`implemented: false`) |
+| `office.powerpoint` | — | scaffold: only `status` (`implemented: false`) |
 
 ## Component manifest (`component.json`)
 
@@ -63,20 +89,75 @@ entry so the updater can health-check without downloading the ZIP:
   definitions the host can advertise directly.
 - `changelog` — release notes bullets for this component version.
 
+## Two ways to install
+
+### 1. Built-in in Theziz Desktop (no terminal / no Node required)
+
+The desktop updater reads the signed `manifest.json` + `manifest.sig` from
+the latest GitHub Release and downloads the matching `dist/components/*.zip`.
+
+```
+Plugins -> <Word / Excel / PowerPoint> -> Check for updates -> Update
+```
+
+Requires Theziz Desktop `>= minAppVersion` (`1.0.0`). The updater verifies
+the Ed25519 signature against the embedded `office-update-public.pem`,
+checks SHA-256 + size, then installs `component.json` + `index.cjs`.
+
+### 2. Standalone via Terminal — install ONLY the MCP you need
+
+Each package is an independent npm tarball with **zero runtime
+dependencies** (everything is bundled into `dist/mcp.cjs`). Requires only
+Node.js >= 18 on the host.
+
+**Global install from a GitHub Release (no npm account needed):**
+
+```powershell
+npm install -g https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.3/theziz-word-mcp-1.2.1.tgz
+theziz-word-mcp
+```
+
+Swap `theziz-word-mcp-1.2.1.tgz` for `theziz-excel-mcp-1.0.0.tgz` or
+`theziz-powerpoint-mcp-1.0.0.tgz` to install only that component.
+
+**MCP client config (Claude Desktop, Cursor, VS Code, Codex, or Theziz
+`Add custom connector -> Local MCP (stdio)`):**
+
+```json
+{
+  "mcpServers": {
+    "theziz-word": {
+      "command": "npx",
+      "args": ["-y", "https://github.com/faiqyr/theziz-mcp/releases/download/v1.0.3/theziz-word-mcp-1.2.1.tgz"]
+    }
+  }
+}
+```
+
+**Future:** each package can be published individually to npmjs.com
+(`npm publish` inside `packages/<name>`) for short `npx -y theziz-word-mcp`
+usage — the `bin`/`files`/`engines` fields are already configured.
+
+> **Word vs live Word:** the built-in Word tools operate on `.docx` files
+> directly via OOXML — they do **not** launch or require Microsoft Word.
+> `word_com_status` exists only to probe a future COM adapter; it currently
+> always reports `available: false`.
+
 ## Release pipeline
 
 ```powershell
 npm ci
-npm run release   # build + package + manifest + sign
+npm run release   # build + package(OTA zips) + pack:mcp(tgz) + manifest + sign
 ```
 
 Individual steps:
 
-| Command           | What it does                                                        |
-| ----------------- | ------------------------------------------------------------------- |
-| `npm run build`   | esbuild-bundles `packages/*/src/index.ts` -> `packages/*/dist/index.cjs` |
+| Command           | What it does                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `npm run build`   | esbuild-bundles `src/index.ts` -> `dist/index.cjs` AND `src/mcp.ts` -> `dist/mcp.cjs` (shebang) per package |
 | `npm run package` | Writes `dist/components/<id>-<version>-<platform>-<arch>.zip` (component.json + index.cjs + LICENSES/) |
-| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size and immutable tagged `assetUrl`s |
+| `npm run pack:mcp`| `npm pack` each package -> `dist/npm/theziz-<name>-mcp-<version>.tgz`                   |
+| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size and immutable tagged `assetUrl`s      |
 | `npm run sign`    | Signs the exact raw bytes of `dist/manifest.json` -> `dist/manifest.sig` (raw Ed25519, 64 bytes) |
 
 `generate-manifest.mjs` options:
@@ -90,7 +171,7 @@ keep their previous `assetUrl`, so old release assets are never invalidated.
 Delete `dist/manifest.json` before a fresh release if no prior manifest was
 actually published.
 
-## Cutting a release (e.g. `v1.0.1`)
+## Cutting a release (e.g. `v1.0.3`)
 
 1. Bump the component version in `packages/<name>/component.json` (and its
    `package.json`) and update its `changelog`.
@@ -102,14 +183,21 @@ actually published.
    Remove-Item dist\manifest.json -ErrorAction SilentlyContinue   # fresh catalog
    npm run build
    npm run package
-   npm run manifest -- --tag=v1.0.1 --catalog-version=1.0.1 --min-app-version=1.0.0
+   npm run pack:mcp
+   npm run manifest -- --tag=v1.0.3 --catalog-version=1.0.3 --min-app-version=1.0.0
    npm run sign
    ```
 
-4. Create the GitHub release **`v1.0.1`** (Latest, not Draft/Pre-release) and
-   upload **all** files from `dist/components/` plus `dist/manifest.json` and
-   `dist/manifest.sig`. The `assetUrl`s in the manifest are immutable and must
-   match the release tag exactly.
+4. Create the GitHub release **`v1.0.3`** (Latest, not Draft/Pre-release) and
+   upload **all** of:
+   - `dist/components/*.zip` (OTA components — required by `assetUrl`s)
+   - `dist/npm/*.tgz` (standalone MCP tarballs)
+   - `dist/manifest.json`
+   - `dist/manifest.sig`
+
+   The `assetUrl`s in the manifest are immutable and must match the release
+   tag exactly; the `.tgz` filenames embed the component version, so keep
+   `package.json` versions in sync with `component.json`.
 
 ## Signing keys
 

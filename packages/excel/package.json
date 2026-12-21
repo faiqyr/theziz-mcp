@@ -1,8 +1,27 @@
 {
-  "name": "@theziz/office-excel",
+  "name": "theziz-excel-mcp",
   "version": "1.0.0",
-  "private": true,
-  "description": "Theziz Excel office component (office.excel)",
+  "description": "Theziz Excel office component (office.excel) — standalone MCP stdio server + Theziz Desktop OTA bundle",
   "type": "module",
-  "main": "dist/index.cjs"
+  "main": "dist/index.cjs",
+  "bin": {
+    "theziz-excel-mcp": "./dist/mcp.cjs"
+  },
+  "files": [
+    "dist/mcp.cjs",
+    "dist/index.cjs",
+    "component.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "theziz",
+    "excel",
+    "xlsx"
+  ],
+  "license": "MIT"
 }

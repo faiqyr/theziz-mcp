@@ -10,13 +10,15 @@
   "scripts": {
     "build": "node scripts/build-components.mjs",
     "package": "node scripts/package-components.mjs",
+    "pack:mcp": "node scripts/pack-mcp.mjs",
     "manifest": "node scripts/generate-manifest.mjs",
     "sign": "node scripts/sign-manifest.mjs",
     "keys": "node scripts/generate-keys.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "release": "npm run build && npm run package && npm run manifest && npm run sign"
+    "release": "npm run build && npm run package && npm run pack:mcp && npm run manifest && npm run sign"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "jszip": "^3.10.1"
   },
   "devDependencies": {

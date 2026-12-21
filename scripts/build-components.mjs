@@ -2,10 +2,16 @@
 /**
  * build-components.mjs
  *
- * Bundles each package's production entry (packages/<pkg>/src/index.ts) into a
- * self-contained CommonJS bundle at packages/<pkg>/dist/index.cjs via esbuild.
- * Runtime dependencies (e.g. jszip) are inlined, so the shipped bundle has
- * zero install requirements — no user-installed Python/`uv`/node_modules.
+ * Bundles each package's production entries into self-contained CommonJS
+ * bundles under packages/<pkg>/dist/ via esbuild:
+ *
+ *   src/index.ts -> dist/index.cjs   Theziz Desktop OTA component
+ *   src/mcp.ts   -> dist/mcp.cjs     Standalone MCP server (stdio), with a
+ *                                   `#!/usr/bin/env node` shebang for `bin`
+ *
+ * Runtime dependencies (jszip, @modelcontextprotocol/sdk) are inlined, so
+ * both bundles have zero install requirements — no user-installed
+ * Python/`uv`/node_modules.
  */
 import { readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,6 +21,11 @@ import { build } from "esbuild";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES_DIR = join(ROOT, "packages");
 
+const ENTRIES = [
+  { src: "index.ts", out: "index.cjs", banner: false },
+  { src: "mcp.ts", out: "mcp.cjs", banner: true },
+];
+
 export async function buildComponents() {
   const packages = readdirSync(PACKAGES_DIR, { withFileTypes: true })
     .filter((d) => d.isDirectory())
@@ -22,23 +33,26 @@ export async function buildComponents() {
 
   const results = [];
   for (const pkg of packages) {
-    const entry = join(PACKAGES_DIR, pkg, "src", "index.ts");
-    if (!existsSync(entry)) {
-      console.log(`[build] skip ${pkg}: no src/index.ts`);
-      continue;
+    for (const { src, out, banner } of ENTRIES) {
+      const entry = join(PACKAGES_DIR, pkg, "src", src);
+      if (!existsSync(entry)) {
+        console.log(`[build] skip ${pkg}/${src}: not present`);
+        continue;
+      }
+      const outfile = join(PACKAGES_DIR, pkg, "dist", out);
+      await build({
+        entryPoints: [entry],
+        outfile,
+        bundle: true,
+        platform: "node",
+        format: "cjs",
+        target: "node18",
+        logLevel: "warning",
+        ...(banner ? { banner: { js: "#!/usr/bin/env node" } } : {}),
+      });
+      results.push({ pkg, outfile });
+      console.log(`[build] ${pkg}/${src} -> ${outfile}`);
     }
-    const outfile = join(PACKAGES_DIR, pkg, "dist", "index.cjs");
-    await build({
-      entryPoints: [entry],
-      outfile,
-      bundle: true,
-      platform: "node",
-      format: "cjs",
-      target: "node18",
-      logLevel: "warning",
-    });
-    results.push({ pkg, outfile });
-    console.log(`[build] ${pkg} -> ${outfile}`);
   }
   return results;
 }

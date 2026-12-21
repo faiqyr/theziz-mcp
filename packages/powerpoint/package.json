@@ -1,8 +1,27 @@
 {
-  "name": "@theziz/office-powerpoint",
+  "name": "theziz-powerpoint-mcp",
   "version": "1.0.0",
-  "private": true,
-  "description": "Theziz PowerPoint office component (office.powerpoint)",
+  "description": "Theziz PowerPoint office component (office.powerpoint) — standalone MCP stdio server + Theziz Desktop OTA bundle",
   "type": "module",
-  "main": "dist/index.cjs"
+  "main": "dist/index.cjs",
+  "bin": {
+    "theziz-powerpoint-mcp": "./dist/mcp.cjs"
+  },
+  "files": [
+    "dist/mcp.cjs",
+    "dist/index.cjs",
+    "component.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "theziz",
+    "powerpoint",
+    "pptx"
+  ],
+  "license": "MIT"
 }

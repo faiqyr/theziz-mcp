@@ -1,8 +1,27 @@
 {
-  "name": "@theziz/office-word",
+  "name": "theziz-word-mcp",
   "version": "1.2.1",
-  "private": true,
-  "description": "Theziz Word office component (office.word)",
+  "description": "Theziz Word office component (office.word) — standalone MCP stdio server + Theziz Desktop OTA bundle",
   "type": "module",
-  "main": "dist/index.cjs"
+  "main": "dist/index.cjs",
+  "bin": {
+    "theziz-word-mcp": "./dist/mcp.cjs"
+  },
+  "files": [
+    "dist/mcp.cjs",
+    "dist/index.cjs",
+    "component.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "theziz",
+    "word",
+    "docx"
+  ],
+  "license": "MIT"
 }
