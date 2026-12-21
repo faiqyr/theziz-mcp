@@ -6,7 +6,10 @@
   "required": ["catalogTag", "generatedAt", "components"],
   "additionalProperties": true,
   "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "catalogVersion": { "type": "string", "minLength": 1 },
     "catalogTag": { "type": "string", "minLength": 1 },
+    "minAppVersion": { "type": "string", "minLength": 1 },
     "generatedAt": { "type": "string", "format": "date-time" },
     "components": {
       "type": "array",
@@ -30,6 +33,11 @@
           "assetUrl": {
             "type": "string",
             "pattern": "^https://github\\.com/faiqyr/theziz-mcp/releases/download/[^/\\s]+/[^/\\s]+\\.zip$"
+          },
+          "changelog": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Optional release notes bullets for this component version"
           }
         }
       }

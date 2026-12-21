@@ -17,6 +17,17 @@
  *   1. --tag=<tag> CLI argument
  *   2. CATALOG_TAG environment variable
  *   3. catalog-YYYYMMDD (UTC date)
+ *
+ * Additional root fields:
+ *   schemaVersion    — manifest schema version (currently 1)
+ *   catalogVersion   — release/catalog version shown to users (e.g. "1.0.1").
+ *                      --catalog-version=<v> arg, CATALOG_VERSION env, else tag.
+ *   minAppVersion    — minimum theziz-desktop version that can consume this
+ *                      catalog. --min-app-version=<v> arg, MIN_APP_VERSION env,
+ *                      else "1.0.0".
+ *
+ * If a component.json contains a `changelog` array of strings, it is copied
+ * into that component's manifest entry verbatim.
  */
 import { readdirSync, readFileSync, existsSync, mkdirSync, writeFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -45,8 +56,23 @@ export function assetUrlFor(catalogTag, zipFile) {
   return `${REPO_DOWNLOAD_BASE}/${catalogTag}/${zipFile}`;
 }
 
-export function generateManifest({ catalogTag } = {}) {
+function argValue(argv, name) {
+  const arg = argv.find((a) => a.startsWith(`--${name}=`));
+  return arg ? arg.slice(name.length + 3) : undefined;
+}
+
+export function resolveCatalogVersion(argv = process.argv, env = process.env, tag) {
+  return argValue(argv, "catalog-version") ?? env.CATALOG_VERSION ?? tag;
+}
+
+export function resolveMinAppVersion(argv = process.argv, env = process.env) {
+  return argValue(argv, "min-app-version") ?? env.MIN_APP_VERSION ?? "1.0.0";
+}
+
+export function generateManifest({ catalogTag, catalogVersion, minAppVersion } = {}) {
   const tag = catalogTag ?? resolveCatalogTag();
+  const cver = catalogVersion ?? resolveCatalogVersion(process.argv, process.env, tag);
+  const minApp = minAppVersion ?? resolveMinAppVersion();
 
   const prev = existsSync(MANIFEST_PATH)
     ? JSON.parse(readFileSync(MANIFEST_PATH, "utf8"))
@@ -90,7 +116,7 @@ export function generateManifest({ catalogTag } = {}) {
       continue;
     }
 
-    components.push({
+    const entry = {
       id: c.id,
       name: c.name,
       version: c.version,
@@ -100,14 +126,21 @@ export function generateManifest({ catalogTag } = {}) {
       sha256,
       size,
       assetUrl: assetUrlFor(tag, zipFile),
-    });
+    };
+    if (Array.isArray(c.changelog) && c.changelog.every((s) => typeof s === "string")) {
+      entry.changelog = c.changelog;
+    }
+    components.push(entry);
     console.log(`[manifest] ${key}: new/changed -> ${assetUrlFor(tag, zipFile)}`);
   }
 
   components.sort((a, b) => a.id.localeCompare(b.id));
 
   const manifest = {
+    schemaVersion: 1,
+    catalogVersion: cver,
     catalogTag: tag,
+    minAppVersion: minApp,
     generatedAt: new Date().toISOString(),
     components,
   };
