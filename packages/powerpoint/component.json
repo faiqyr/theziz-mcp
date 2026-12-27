@@ -1,19 +1,43 @@
 {
   "id": "office.powerpoint",
   "name": "TheZiz PowerPoint",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
   "entry": "index.cjs",
-  "expectedTools": ["status"],
+  "expectedTools": ["create_pptx", "read_pptx", "update_slide_content", "export_defense_deck"],
   "tools": [
     {
       "type": "function",
       "function": {
-        "name": "status",
-        "description": "Report component status. office.powerpoint tools are not implemented yet.",
-        "parameters": { "type": "object", "properties": {} }
+        "name": "create_pptx",
+        "description": "Create a valid .pptx (16:9/4:3) with title/section/bullets/two_column/table/blank layouts, speaker notes, shapes, palette, and PNG/JPEG images.",
+        "parameters": { "type": "object", "required": ["slides"], "properties": { "slides": { "type": "array" }, "aspect": { "type": "string" }, "palette": { "type": "object" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_pptx",
+        "description": "Read a .pptx: slide size, ordered slides (sldIdLst), per-slide texts and speaker notes.",
+        "parameters": { "type": "object", "required": ["contentBase64"], "properties": { "contentBase64": { "type": "string" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "update_slide_content",
+        "description": "Edit a .pptx: cross-run text replace, set title/bullets, speaker notes, add/remove slides — preserving masters and relationships.",
+        "parameters": { "type": "object", "properties": { "contentBase64": { "type": "string" }, "inputPath": { "type": "string" }, "outputPath": { "type": "string" }, "operations": { "type": "array" }, "addSlides": { "type": "array" }, "removeSlides": { "type": "array" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "export_defense_deck",
+        "description": "Generate a thesis-defense / academic seminar deck (cover through Q&A) with professional theme and optional speaker notes.",
+        "parameters": { "type": "object", "required": ["title", "author"], "properties": { "title": { "type": "string" }, "author": { "type": "object" }, "institution": { "type": "string" }, "content": { "type": "object" }, "notes": { "type": "object" }, "palette": { "type": "object" }, "outputPath": { "type": "string" } } }
       }
     }
   ]

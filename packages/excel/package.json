@@ -1,6 +1,6 @@
 {
   "name": "theziz-excel-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Theziz Excel office component (office.excel) — standalone MCP stdio server + Theziz Desktop OTA bundle",
   "type": "module",
   "main": "dist/index.cjs",

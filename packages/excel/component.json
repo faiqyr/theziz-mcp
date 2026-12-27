@@ -1,19 +1,43 @@
 {
   "id": "office.excel",
   "name": "TheZiz Excel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
   "entry": "index.cjs",
-  "expectedTools": ["status"],
+  "expectedTools": ["create_xlsx", "read_xlsx", "update_formulas", "build_summary_sheet"],
   "tools": [
     {
       "type": "function",
       "function": {
-        "name": "status",
-        "description": "Report component status. office.excel tools are not implemented yet.",
-        "parameters": { "type": "object", "properties": {} }
+        "name": "create_xlsx",
+        "description": "Create a valid .xlsx workbook (OOXML): multi-sheet, header styling, cell formatting, number formats, column widths, freeze panes, and formulas with cached values.",
+        "parameters": { "type": "object", "required": ["sheets"], "properties": { "sheets": { "type": "array" }, "activeSheet": { "type": "string" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_xlsx",
+        "description": "Read a .xlsx workbook: sheet list and structured rows ({v, f?}) with sheet selection and row/column limits.",
+        "parameters": { "type": "object", "required": ["contentBase64"], "properties": { "contentBase64": { "type": "string" }, "sheet": {}, "maxRows": { "type": "number" }, "maxCols": { "type": "number" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "update_formulas",
+        "description": "Add/change formulas or values in an existing .xlsx without touching other sheets; sets fullCalcOnLoad.",
+        "parameters": { "type": "object", "required": ["updates"], "properties": { "contentBase64": { "type": "string" }, "inputPath": { "type": "string" }, "outputPath": { "type": "string" }, "sheet": {}, "updates": { "type": "array" } } }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "build_summary_sheet",
+        "description": "Append/replace a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
+        "parameters": { "type": "object", "properties": { "contentBase64": { "type": "string" }, "inputPath": { "type": "string" }, "outputPath": { "type": "string" }, "sourceSheet": {}, "targetSheet": { "type": "string" } } }
       }
     }
   ]

@@ -24,8 +24,10 @@ theziz-mcp/
 │   │       ├── mcp.ts         #       -> dist/mcp.cjs   (MCP stdio server)
 │   │       ├── docx.ts        #       real OOXML implementation
 │   │       └── com.ts         #       COM adapter stub (unimplemented)
-│   ├── excel/                 #   office.excel (scaffold: status tool only)
-│   └── powerpoint/            #   office.powerpoint (scaffold: status tool only)
+│   ├── excel/                 #   office.excel (real XLSX via JSZip)
+│   │   └── src/xlsx.ts        #     workbook/worksheet/styles/sharedStrings OOXML
+│   └── powerpoint/            #   office.powerpoint (real PPTX via JSZip)
+│       └── src/pptx.ts        #     full part set: masters, layouts, notes, media
 ├── shared/
 │   ├── schemas/               #   component.json + manifest.json validators
 │   └── types/                 #   shared TypeScript contract types
@@ -58,8 +60,8 @@ unrelated components into the repo root.
 | Package | Real working tools | Stubs |
 | ------- | ------------------ | ----- |
 | `office.word` | `create_docx` (typed blocks: headings, lists, tables, page breaks, page setup), `read_docx` (paragraph/table-aware), `edit_docx_sections` (cross-run replace, safe append before any `sectPr`), `export_formatted_thesis` (academic defaults: TNR 12pt, 1.5 spacing, A4, configurable margins) — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
-| `office.excel` | — | scaffold: only `status` (`implemented: false`) |
-| `office.powerpoint` | — | scaffold: only `status` (`implemented: false`) |
+| `office.excel` | `create_xlsx` (multi-sheet, header styling, cell formats, number formats, freeze panes, formulas with JS-computed cached values), `read_xlsx` (sharedStrings/inlineStr/numeric/bool/formula cells, sheet select, row/col limits), `update_formulas` (surgical cell upsert, fullCalcOnLoad), `build_summary_sheet` (COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas + cached values) — pure OOXML, **no Excel needed** | chart authoring not implemented; formula cached values cover the safe subset only (Excel recalculates the rest via `fullCalcOnLoad`) |
+| `office.powerpoint` | `create_pptx` (title/section/bullets/two_column/table/blank layouts, shapes, palette, speaker notes, PNG/JPEG images), `read_pptx` (sldIdLst order, texts, notes), `update_slide_content` (cross-run replace, title/bullets/notes, add/remove slides), `export_defense_deck` (8-slide academic defense template) — pure OOXML, **no PowerPoint needed** | chart parts not implemented |
 
 ## Component manifest (`component.json`)
 

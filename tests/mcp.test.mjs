@@ -25,13 +25,13 @@ const PACKAGES = [
     dir: "excel",
     componentId: "office.excel",
     factory: "createExcelComponent",
-    callTool: { name: "status", arguments: {} },
+    callTool: { name: "create_xlsx", arguments: { sheets: [{ name: "S", rows: [["h"], [1]] }] } },
   },
   {
     dir: "powerpoint",
     componentId: "office.powerpoint",
     factory: "createPowerPointComponent",
-    callTool: { name: "status", arguments: {} },
+    callTool: { name: "create_pptx", arguments: { slides: [{ layout: "title", title: "T" }] } },
   },
 ];
 
