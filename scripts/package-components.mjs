@@ -89,6 +89,12 @@ export async function packageComponents() {
       zip.file("LICENSES/NOTICE.txt", NOTICE_FALLBACK, { date: ZIP_DATE });
     }
 
+    // Pin EVERY entry — including implicit directory entries like LICENSES/
+    // that JSZip stamps with the current time — to the fixed DOS timestamp.
+    // Without this, rebuilds produce different SHA-256s and defeat the
+    // cumulative manifest's unchanged-artifact detection.
+    for (const entry of Object.values(zip.files)) entry.date = ZIP_DATE;
+
     const outPath = join(OUT_DIR, zipFileName(manifest));
     const buf = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
     writeFileSync(outPath, buf);

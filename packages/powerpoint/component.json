@@ -7,6 +7,14 @@
   "architecture": "x64",
   "entry": "index.cjs",
   "expectedTools": ["create_pptx", "read_pptx", "update_slide_content", "export_defense_deck"],
+  "changelog": [
+    "Real PPTX authoring via OOXML/JSZip: complete part set (presentation, slideMaster/Layout, theme, notesMaster, notesSlides, media) — no MS Office repair dialogs.",
+    "create_pptx supports title/section/bullets/two_column/table/blank layouts, shapes, palette theming, speaker notes, and PNG/JPEG images (magic-byte validated).",
+    "read_pptx reads slides in sldIdLst order with per-slide texts and speaker notes.",
+    "update_slide_content does cross-run <a:r><a:t> replace, title/bullet updates, notes editing, and slide add/remove while preserving masters/layouts/theme.",
+    "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
+    "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
+  ],
   "tools": [
     {
       "type": "function",
