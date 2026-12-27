@@ -1,0 +1,217 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.1.0). Must already exist or be creatable."
+        required: true
+        type: string
+      dry_run:
+        description: "Verify + build only; do NOT publish a GitHub Release"
+        required: false
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      dry_run: ${{ steps.tag.outputs.dry_run }}
+      is_tag_push: ${{ steps.tag.outputs.is_tag_push }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Resolve and validate release tag
+        id: tag
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          TAG=""
+          DRY_RUN="true"
+          IS_TAG_PUSH="false"
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+            DRY_RUN="false"
+            IS_TAG_PUSH="true"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+            if [ "$INPUT_DRY_RUN" = "true" ]; then DRY_RUN="true"; else DRY_RUN="false"; fi
+          fi
+          if [ -z "$TAG" ]; then
+            echo "::error::no release tag resolved"
+            exit 1
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::invalid release tag: $TAG"
+            exit 1
+          fi
+          if [ "$TAG" = "vlatest" ] || [ "$TAG" = "latest" ]; then
+            echo "::error::'latest' tags are forbidden"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
+          echo "is_tag_push=$IS_TAG_PUSH" >> "$GITHUB_OUTPUT"
+          echo "resolved tag=$TAG dry_run=$DRY_RUN"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build components
+        run: npm run build
+
+      - name: Package OTA ZIPs
+        run: npm run package
+
+      - name: Pack MCP tarballs
+        run: npm run pack:mcp
+
+      - name: Fetch previous release manifest (cumulative catalog)
+        if: steps.tag.outputs.dry_run == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/fetch-release-manifest.mjs --out=dist/manifest.json || true
+
+      - name: Check release does not already exist
+        if: steps.tag.outputs.dry_run == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "::error::release $RELEASE_TAG already exists — refusing to overwrite"
+            exit 1
+          fi
+          echo "release $RELEASE_TAG is free to create"
+
+      - name: Generate cumulative manifest
+        env:
+          CATALOG_TAG: ${{ steps.tag.outputs.tag }}
+          CATALOG_VERSION: ${{ steps.tag.outputs.tag }}
+        run: npm run manifest
+
+      - name: Audit packages
+        run: npm run audit:packages
+
+      - name: Upload release artifacts
+        if: steps.tag.outputs.dry_run == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-${{ steps.tag.outputs.tag }}
+          path: |
+            dist/components/*.zip
+            dist/npm/*.tgz
+            dist/manifest.json
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.dry_run == false)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets-${{ needs.verify.outputs.tag }}
+          path: dist
+
+      - name: Install dependencies (for sign script)
+        run: npm ci
+
+      - name: Sign manifest (Ed25519, in-memory key)
+        env:
+          OFFICE_UPDATE_PRIVATE_KEY: ${{ secrets.OFFICE_UPDATE_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${OFFICE_UPDATE_PRIVATE_KEY:-}" ]; then
+            echo "::error::OFFICE_UPDATE_PRIVATE_KEY secret is not set"
+            exit 1
+          fi
+          node scripts/sign-manifest.mjs
+
+      - name: Re-verify signature and asset integrity
+        env:
+          OFFICE_UPDATE_PUBLIC_KEY: ${{ secrets.OFFICE_UPDATE_PUBLIC_KEY }}
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/sign-manifest.mjs --verify
+          node - <<'EOF'
+          const { createHash } = require('node:crypto');
+          const { readFileSync, readdirSync } = require('node:fs');
+          const { join } = require('node:path');
+          const manifest = JSON.parse(readFileSync('dist/manifest.json', 'utf8'));
+          let bad = 0;
+          for (const c of manifest.components) {
+            const p = join('dist/components', c.zipFile);
+            const buf = readFileSync(p);
+            const sha = createHash('sha256').update(buf).digest('hex');
+            if (sha !== c.sha256 || buf.length !== c.size) {
+              console.error(`integrity FAIL ${c.id}: sha/size mismatch`);
+              bad++;
+            }
+          }
+          if (bad) process.exit(1);
+          console.log(`integrity OK — ${manifest.components.length} components verified`);
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          IS_TAG_PUSH: ${{ needs.verify.outputs.is_tag_push }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=("$RELEASE_TAG" --repo "$REPO" --title "$RELEASE_TAG" --generate-notes)
+          if [ "$IS_TAG_PUSH" = "true" ]; then
+            args+=(--verify-tag)
+          fi
+          gh release create "${args[@]}" \
+            dist/components/*.zip \
+            dist/npm/*.tgz \
+            dist/manifest.json \
+            dist/manifest.sig

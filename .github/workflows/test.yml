@@ -26,3 +26,18 @@ jobs:
 
       - name: Build components
         run: npm run build
+
+      - name: Package OTA ZIPs
+        run: npm run package
+
+      - name: Pack MCP tarballs
+        run: npm run pack:mcp
+
+      - name: Generate manifest (dummy CI tag)
+        env:
+          CATALOG_TAG: v0.0.0-ci
+          CATALOG_VERSION: 0.0.0-ci
+        run: npm run manifest
+
+      - name: Audit packages
+        run: npm run audit:packages

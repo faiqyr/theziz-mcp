@@ -40,7 +40,8 @@ theziz-mcp/
 │   └── manifest.sig           #     raw Ed25519 signature (64 bytes)
 ├── .keys/                     #   office-update-private.pem (gitignored — NEVER commit)
 ├── office-update-public.pem   #   Ed25519 public key embedded in theziz-desktop
-└── .github/workflows/test.yml #   CI: npm ci && npm test && npm run build
+├── .github/workflows/test.yml #   CI: test + build + package + audit (no secrets)
+└── .github/workflows/release.yml # Release: verify job + signed publish job
 ```
 
 ### Why components live under `packages/`
@@ -176,38 +177,35 @@ actually published.
 
 ## Cutting a release (e.g. `v1.0.4`)
 
+Releases are automated by `.github/workflows/release.yml` — see
+**[RELEASING.md](RELEASING.md)** for the full runbook (secrets setup, dry-run,
+rollback). In short:
+
 1. Bump the component version in `packages/<name>/component.json` (and its
    `package.json`) and update its `changelog`.
-2. Commit and push so CI is green.
-3. Generate artifacts locally:
+2. Commit, push, and merge to `main` so CI is green.
+3. Push an umbrella cumulative tag: `git tag v1.1.0 && git push origin v1.1.0`.
+   The `verify` job runs all gates and refuses to overwrite an existing
+   release; the `publish` job signs `manifest.json` in-memory from the
+   `OFFICE_UPDATE_PRIVATE_KEY` secret, re-verifies it, and uploads the assets.
 
-   ```powershell
-   npm ci
-   Remove-Item dist\manifest.json -ErrorAction SilentlyContinue   # fresh catalog
-   npm run build
-   npm run package
-   npm run pack:mcp
-   npm run manifest -- --tag=v1.0.4 --catalog-version=1.0.4 --min-app-version=1.0.0
-   npm run sign
-   ```
+Manual fallback (no tag push): Actions → **release** → Run workflow with
+`tag` + `dry_run: false`.
 
-4. Create the GitHub release **`v1.0.4`** (Latest, not Draft/Pre-release) and
-   upload **all** of:
-   - `dist/components/*.zip` (OTA components — required by `assetUrl`s)
-   - `dist/npm/*.tgz` (standalone MCP tarballs)
-   - `dist/manifest.json`
-   - `dist/manifest.sig`
-
-   The `assetUrl`s in the manifest are immutable and must match the release
-   tag exactly; the `.tgz` filenames embed the component version, so keep
-   `package.json` versions in sync with `component.json`.
+The `assetUrl`s in the manifest are immutable and must match the release
+tag exactly; the `.tgz` filenames embed the component version, so keep
+`package.json` versions in sync with `component.json`.
 
 ## Signing keys
 
 - `office-update-public.pem` — committed; embed this in `theziz-desktop`.
 - `.keys/office-update-private.pem` — **gitignored, never commit.** Used by
-  `npm run sign`. If missing, STOP and confirm before rotating keys — the
-  public key must stay in sync with the desktop app.
+  `npm run sign` as a local fallback. In CI the same key is supplied via the
+  `OFFICE_UPDATE_PRIVATE_KEY` secret (PEM or base64) and processed in memory;
+  `OFFICE_UPDATE_PRIVATE_KEY_PATH` / `OFFICE_UPDATE_PUBLIC_KEY` env vars are
+  also supported. See `scripts/sign-manifest.mjs --verify`. If the key is
+  missing, STOP and confirm before rotating — the public key must stay in
+  sync with the desktop app.
 
 Verify a signature (Node):
 
