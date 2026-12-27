@@ -57,7 +57,7 @@ unrelated components into the repo root.
 
 | Package | Real working tools | Stubs |
 | ------- | ------------------ | ----- |
-| `office.word` | `create_docx`, `read_docx`, `edit_docx_sections`, `export_formatted_thesis` — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
+| `office.word` | `create_docx` (typed blocks: headings, lists, tables, page breaks, page setup), `read_docx` (paragraph/table-aware), `edit_docx_sections` (cross-run replace, safe append before any `sectPr`), `export_formatted_thesis` (academic defaults: TNR 12pt, 1.5 spacing, A4, configurable margins) — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
 | `office.excel` | — | scaffold: only `status` (`implemented: false`) |
 | `office.powerpoint` | — | scaffold: only `status` (`implemented: false`) |
 
@@ -69,7 +69,7 @@ Each `packages/<name>/component.json` describes one shippable component:
 {
   "id": "office.word",
   "name": "TheZiz Word",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
@@ -157,7 +157,8 @@ Individual steps:
 | `npm run build`   | esbuild-bundles `src/index.ts` -> `dist/index.cjs` AND `src/mcp.ts` -> `dist/mcp.cjs` (shebang) per package |
 | `npm run package` | Writes `dist/components/<id>-<version>-<platform>-<arch>.zip` (component.json + index.cjs + LICENSES/) |
 | `npm run pack:mcp`| `npm pack` each package -> `dist/npm/theziz-<name>-mcp-<version>.tgz`                   |
-| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size and immutable tagged `assetUrl`s      |
+| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size, immutable tagged `assetUrl`s, and additive `apiVersion`/`arch`/`sizeBytes` aliases |
+| `npm run audit:packages` | Static audit of every OTA ZIP: path safety, forbidden files/secrets, size caps, component.json validity, MCP tool parity, SHA-256/size vs manifest |
 | `npm run sign`    | Signs the exact raw bytes of `dist/manifest.json` -> `dist/manifest.sig` (raw Ed25519, 64 bytes) |
 
 `generate-manifest.mjs` options:

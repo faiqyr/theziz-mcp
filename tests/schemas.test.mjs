@@ -57,11 +57,14 @@ const validManifest = {
       id: "office.word",
       name: "TheZiz Word",
       version: "1.0.0",
+      apiVersion: 1,
       platform: "win32",
       architecture: "x64",
+      arch: "x64",
       zipFile: "office.word-1.0.0-win32-x64.zip",
       sha256: "a".repeat(64),
       size: 12345,
+      sizeBytes: 12345,
       assetUrl:
         "https://github.com/faiqyr/theziz-mcp/releases/download/catalog-20261221/office.word-1.0.0-win32-x64.zip",
     },
@@ -80,6 +83,17 @@ test("validateReleaseManifest rejects bad hashes, sizes, URLs", () => {
     { ...validManifest.components[0], zipFile: "../x.zip" },
     { ...validManifest.components[0], assetUrl: "https://evil.example.com/x.zip" },
     { ...validManifest.components[0], assetUrl: "https://github.com/other/repo/releases/download/t/x.zip" },
+    // releases/latest/download/ is forbidden inside assetUrl (must be immutable tag)
+    {
+      ...validManifest.components[0],
+      assetUrl:
+        "https://github.com/faiqyr/theziz-mcp/releases/latest/download/office.word-1.0.0-win32-x64.zip",
+    },
+    // additive alias fields must stay consistent
+    { ...validManifest.components[0], arch: "arm64" },
+    { ...validManifest.components[0], sizeBytes: 999 },
+    { ...validManifest.components[0], apiVersion: 0 },
+    { ...validManifest.components[0], apiVersion: 1.5 },
   ];
   for (const c of cases) {
     const res = validateReleaseManifest({ ...validManifest, components: [c] });

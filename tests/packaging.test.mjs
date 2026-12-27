@@ -1,7 +1,28 @@
-import { test } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { zipFileName } from "../scripts/package-components.mjs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { zipFileName, packageComponents } from "../scripts/package-components.mjs";
+import { buildComponents } from "../scripts/build-components.mjs";
 import { assetUrlFor, resolveCatalogTag } from "../scripts/generate-manifest.mjs";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const COMPONENTS_DIR = join(ROOT, "dist", "components");
+
+function zipHashes() {
+  const map = {};
+  for (const f of readdirSync(COMPONENTS_DIR).filter((x) => x.endsWith(".zip"))) {
+    map[f] = createHash("sha256").update(readFileSync(join(COMPONENTS_DIR, f))).digest("hex");
+  }
+  return map;
+}
+
+before(async () => {
+  await buildComponents();
+  await packageComponents();
+});
 
 test("zipFileName follows <id>-<version>-<platform>-<arch>.zip", () => {
   assert.equal(
@@ -21,4 +42,12 @@ test("resolveCatalogTag prefers --tag arg, then env, then date", () => {
   assert.equal(resolveCatalogTag(["node", "s", "--tag=v1"], {}), "v1");
   assert.equal(resolveCatalogTag(["node", "s"], { CATALOG_TAG: "env-tag" }), "env-tag");
   assert.match(resolveCatalogTag(["node", "s"], {}), /^catalog-\d{8}$/);
+});
+
+test("OTA ZIPs are byte-reproducible across rebuilds (fixed entry timestamps)", async () => {
+  const first = zipHashes();
+  assert.ok(Object.keys(first).length >= 3, "expected at least 3 component ZIPs");
+  await packageComponents();
+  const second = zipHashes();
+  assert.deepEqual(second, first, "rebuild must produce identical SHA-256 per ZIP");
 });

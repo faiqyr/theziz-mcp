@@ -21,8 +21,14 @@
           "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
           "name": { "type": "string", "minLength": 1 },
           "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+          "apiVersion": { "type": "integer", "minimum": 1 },
           "platform": { "type": "string", "minLength": 1 },
           "architecture": { "type": "string", "minLength": 1 },
+          "arch": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Additive alias of architecture for theziz-startup registry"
+          },
           "zipFile": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._-]+\\.zip$",
@@ -30,9 +36,15 @@
           },
           "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "size": { "type": "integer", "minimum": 0 },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Additive alias of size for theziz-startup registry"
+          },
           "assetUrl": {
             "type": "string",
-            "pattern": "^https://github\\.com/faiqyr/theziz-mcp/releases/download/[^/\\s]+/[^/\\s]+\\.zip$"
+            "pattern": "^https://github\\.com/faiqyr/theziz-mcp/releases/download/[^/\\s]+/[^/\\s]+\\.zip$",
+            "description": "Immutable per-tag asset URL; releases/latest/download/ is forbidden here"
           },
           "changelog": {
             "type": "array",

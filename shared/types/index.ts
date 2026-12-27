@@ -49,16 +49,25 @@ export interface ComponentRelease {
   id: string;
   name: string;
   version: string;
+  /** Component protocol/API version (additive; theziz-startup registry). */
+  apiVersion?: number;
   platform: string;
   architecture: string;
+  /** Additive alias of `architecture` consumed by theziz-startup. */
+  arch?: string;
   /** ZIP file name inside the GitHub release, e.g. "office.word-1.0.0-win32-x64.zip". */
   zipFile: string;
   /** Lowercase hex SHA-256 of the ZIP file bytes. */
   sha256: string;
   /** Exact size of the ZIP file in bytes. */
   size: number;
+  /** Additive alias of `size` consumed by theziz-startup. */
+  sizeBytes?: number;
   /** Immutable download URL: .../releases/download/<catalogTag>/<zipFile>. */
   assetUrl: string;
+  changelog?: string[];
+  expectedTools?: string[];
+  tools?: unknown[];
 }
 
 /** The signed release catalog written to dist/manifest.json. */

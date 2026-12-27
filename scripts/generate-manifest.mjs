@@ -26,6 +26,10 @@
  *                      catalog. --min-app-version=<v> arg, MIN_APP_VERSION env,
  *                      else "1.0.0".
  *
+ * Each component entry carries both canonical fields (architecture, size)
+ * and additive aliases (arch, sizeBytes, apiVersion) consumed by
+ * theziz-startup's registry; theziz-desktop accepts either spelling.
+ *
  * If a component.json contains a `changelog` array of strings, an
  * `expectedTools` array of tool-name strings, or a `tools` array of
  * OpenAI-style function definitions, they are copied into that component's
@@ -72,6 +76,79 @@ export function resolveMinAppVersion(argv = process.argv, env = process.env) {
   return argValue(argv, "min-app-version") ?? env.MIN_APP_VERSION ?? "1.0.0";
 }
 
+/**
+ * Backfill additive alias fields on a preserved manifest entry.
+ * Older published manifests lack apiVersion/arch/sizeBytes; fill them from
+ * the canonical fields without ever mutating sha256/size/assetUrl.
+ */
+export function backfillEntryAliases(entry) {
+  const out = { ...entry };
+  if (typeof out.apiVersion !== "number") out.apiVersion = 1;
+  if (typeof out.arch !== "string" && typeof out.architecture === "string") {
+    out.arch = out.architecture;
+  }
+  if (typeof out.sizeBytes !== "number" && typeof out.size === "number") {
+    out.sizeBytes = out.size;
+  }
+  return out;
+}
+
+/**
+ * Pure cumulative-manifest merge: given the previous manifest and freshly
+ * measured ZIP artifacts, produce the component entries for the new
+ * manifest. Unchanged artifacts keep their previous entry verbatim
+ * (immutable assetUrl); changed/new ones get a fresh tagged assetUrl.
+ *
+ * items: [{ c: componentJson, zipFile, sha256, size }]
+ */
+export function buildManifestEntries({ prev, items, catalogTag }) {
+  const prevByKey = new Map();
+  if (prev && Array.isArray(prev.components)) {
+    for (const c of prev.components) prevByKey.set(`${c.id}@${c.version}`, c);
+  }
+
+  const components = [];
+  for (const { c, zipFile, sha256, size } of items) {
+    const key = `${c.id}@${c.version}`;
+    const prevEntry = prevByKey.get(key);
+
+    if (prevEntry && prevEntry.sha256 === sha256 && prevEntry.size === size) {
+      components.push(backfillEntryAliases(prevEntry));
+      console.log(`[manifest] ${key}: unchanged, kept assetUrl ${prevEntry.assetUrl}`);
+      continue;
+    }
+
+    const entry = {
+      id: c.id,
+      name: c.name,
+      version: c.version,
+      apiVersion: typeof c.apiVersion === "number" ? c.apiVersion : 1,
+      platform: c.platform,
+      architecture: c.architecture,
+      arch: c.architecture,
+      zipFile,
+      sha256,
+      size,
+      sizeBytes: size,
+      assetUrl: assetUrlFor(catalogTag, zipFile),
+    };
+    if (Array.isArray(c.changelog) && c.changelog.every((s) => typeof s === "string")) {
+      entry.changelog = c.changelog;
+    }
+    if (Array.isArray(c.expectedTools) && c.expectedTools.every((s) => typeof s === "string")) {
+      entry.expectedTools = c.expectedTools;
+    }
+    if (Array.isArray(c.tools)) {
+      entry.tools = c.tools;
+    }
+    components.push(entry);
+    console.log(`[manifest] ${key}: new/changed -> ${assetUrlFor(catalogTag, zipFile)}`);
+  }
+
+  components.sort((a, b) => a.id.localeCompare(b.id));
+  return components;
+}
+
 export function generateManifest({ catalogTag, catalogVersion, minAppVersion } = {}) {
   const tag = catalogTag ?? resolveCatalogTag();
   const cver = catalogVersion ?? resolveCatalogVersion(process.argv, process.env, tag);
@@ -80,12 +157,8 @@ export function generateManifest({ catalogTag, catalogVersion, minAppVersion } =
   const prev = existsSync(MANIFEST_PATH)
     ? JSON.parse(readFileSync(MANIFEST_PATH, "utf8"))
     : null;
-  const prevByKey = new Map();
-  if (prev && Array.isArray(prev.components)) {
-    for (const c of prev.components) prevByKey.set(`${c.id}@${c.version}`, c);
-  }
 
-  const components = [];
+  const items = [];
   for (const pkg of readdirSync(PACKAGES_DIR, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)) {
@@ -108,42 +181,10 @@ export function generateManifest({ catalogTag, catalogVersion, minAppVersion } =
 
     const sha256 = createHash("sha256").update(readFileSync(zipPath)).digest("hex");
     const size = statSync(zipPath).size;
-    const key = `${c.id}@${c.version}`;
-    const prevEntry = prevByKey.get(key);
-
-    if (prevEntry && prevEntry.sha256 === sha256 && prevEntry.size === size) {
-      // Unchanged artifact: keep the previous entry (and its immutable
-      // tagged assetUrl) so clients don't need to re-download it.
-      components.push(prevEntry);
-      console.log(`[manifest] ${key}: unchanged, kept assetUrl ${prevEntry.assetUrl}`);
-      continue;
-    }
-
-    const entry = {
-      id: c.id,
-      name: c.name,
-      version: c.version,
-      platform: c.platform,
-      architecture: c.architecture,
-      zipFile,
-      sha256,
-      size,
-      assetUrl: assetUrlFor(tag, zipFile),
-    };
-    if (Array.isArray(c.changelog) && c.changelog.every((s) => typeof s === "string")) {
-      entry.changelog = c.changelog;
-    }
-    if (Array.isArray(c.expectedTools) && c.expectedTools.every((s) => typeof s === "string")) {
-      entry.expectedTools = c.expectedTools;
-    }
-    if (Array.isArray(c.tools)) {
-      entry.tools = c.tools;
-    }
-    components.push(entry);
-    console.log(`[manifest] ${key}: new/changed -> ${assetUrlFor(tag, zipFile)}`);
+    items.push({ c, zipFile, sha256, size });
   }
 
-  components.sort((a, b) => a.id.localeCompare(b.id));
+  const components = buildManifestEntries({ prev, items, catalogTag: tag });
 
   const manifest = {
     schemaVersion: 1,

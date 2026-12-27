@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node scripts/build-components.mjs",
     "package": "node scripts/package-components.mjs",
+    "audit:packages": "node scripts/audit-packages.mjs",
     "pack:mcp": "node scripts/pack-mcp.mjs",
     "manifest": "node scripts/generate-manifest.mjs",
     "sign": "node scripts/sign-manifest.mjs",

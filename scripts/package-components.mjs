@@ -12,7 +12,7 @@
  * ZIP entries always use forward slashes, never contain ".." or absolute
  * paths, and never include dev files, tests, or sources.
  */
-import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, statSync, rmSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import JSZip from "jszip";
@@ -24,6 +24,14 @@ const OUT_DIR = join(ROOT, "dist", "components");
 
 const NOTICE_FALLBACK =
   "This component has no third-party runtime dependencies bundled separately.\n";
+
+/**
+ * Fixed DOS timestamp for every ZIP entry so builds are byte-reproducible.
+ * Without this, JSZip stamps each entry with the current time and every
+ * rebuild produces a different SHA-256 — which would defeat the cumulative
+ * manifest's unchanged-artifact detection (and force needless re-downloads).
+ */
+const ZIP_DATE = new Date("1980-01-01T00:00:00Z");
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -69,16 +77,16 @@ export async function packageComponents() {
     }
 
     const zip = new JSZip();
-    zip.file("component.json", readFileSync(manifestPath));
-    zip.file(manifest.entry ?? "index.cjs", readFileSync(bundlePath));
+    zip.file("component.json", readFileSync(manifestPath), { date: ZIP_DATE });
+    zip.file(manifest.entry ?? "index.cjs", readFileSync(bundlePath), { date: ZIP_DATE });
 
     const licensesDir = join(pkgDir, "LICENSES");
     if (existsSync(licensesDir) && statSync(licensesDir).isDirectory()) {
       for (const file of walk(licensesDir)) {
-        zip.file(zipEntryName(file, licensesDir, "LICENSES"), readFileSync(file));
+        zip.file(zipEntryName(file, licensesDir, "LICENSES"), readFileSync(file), { date: ZIP_DATE });
       }
     } else {
-      zip.file("LICENSES/NOTICE.txt", NOTICE_FALLBACK);
+      zip.file("LICENSES/NOTICE.txt", NOTICE_FALLBACK, { date: ZIP_DATE });
     }
 
     const outPath = join(OUT_DIR, zipFileName(manifest));
@@ -86,6 +94,18 @@ export async function packageComponents() {
     writeFileSync(outPath, buf);
     written.push(outPath);
     console.log(`[package] ${manifest.id}@${manifest.version} -> ${outPath} (${buf.length} bytes)`);
+  }
+
+  // Remove stale ZIPs from previous builds so dist/components only holds
+  // artifacts referenced by the current package set. Older versions remain
+  // downloadable from their immutable release tags — the cumulative manifest
+  // keeps pointing at those URLs.
+  const keep = new Set(written.map((p) => p.split(sep).pop()));
+  for (const f of readdirSync(OUT_DIR)) {
+    if (f.endsWith(".zip") && !keep.has(f)) {
+      console.log(`[package] removing stale ${f}`);
+      rmSync(join(OUT_DIR, f), { force: true });
+    }
   }
 
   return written;
