@@ -1,7 +1,7 @@
 {
   "id": "office.word",
   "name": "TheZiz Word",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
@@ -18,12 +18,47 @@
       "type": "function",
       "function": {
         "name": "create_docx",
-        "description": "Create a new .docx document. Returns base64-encoded DOCX bytes.",
+        "description": "Create a new .docx document with headings, paragraphs, bullet/numbered lists, tables, page breaks and configurable page setup. Returns base64-encoded DOCX bytes.",
         "parameters": {
           "type": "object",
           "properties": {
             "title": { "type": "string" },
-            "paragraphs": { "type": "array", "items": { "type": "string" } }
+            "paragraphs": { "type": "array", "items": { "type": "string" } },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": { "type": "string", "enum": ["heading", "paragraph", "list", "table", "pageBreak"] },
+                  "text": { "type": "string" },
+                  "level": { "type": "integer" },
+                  "alignment": { "type": "string", "enum": ["left", "center", "right", "both"] },
+                  "style": { "type": "string", "enum": ["bullet", "number"] },
+                  "items": { "type": "array", "items": { "type": "string" } },
+                  "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+                  "headerRow": { "type": "boolean" }
+                }
+              }
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "fontFamily": { "type": "string" },
+                "fontSizePt": { "type": "number" },
+                "lineSpacing": { "type": "number" },
+                "pageSize": { "description": "Preset name or explicit twips dimensions" },
+                "marginsCm": {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -32,7 +67,7 @@
       "type": "function",
       "function": {
         "name": "read_docx",
-        "description": "Extract plain text from a .docx file. Input is base64-encoded DOCX bytes.",
+        "description": "Extract readable text from a .docx file: paragraphs become lines, tables become ' | '-separated rows, breaks become newlines. Input is base64-encoded DOCX bytes.",
         "parameters": {
           "type": "object",
           "required": ["contentBase64"],
@@ -44,7 +79,7 @@
       "type": "function",
       "function": {
         "name": "edit_docx_sections",
-        "description": "Apply literal find/replace edits and/or append paragraphs inside word/document.xml.",
+        "description": "Apply literal find/replace edits (works across split text runs inside a paragraph) and/or append paragraphs or typed blocks (lists, tables) before the document section properties.",
         "parameters": {
           "type": "object",
           "required": ["contentBase64"],
@@ -61,7 +96,24 @@
                 }
               }
             },
-            "append": { "type": "array", "items": { "type": "string" } }
+            "append": { "type": "array", "items": { "type": "string" } },
+            "appendBlocks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": { "type": "string", "enum": ["heading", "paragraph", "list", "table", "pageBreak"] },
+                  "text": { "type": "string" },
+                  "level": { "type": "integer" },
+                  "alignment": { "type": "string", "enum": ["left", "center", "right", "both"] },
+                  "style": { "type": "string", "enum": ["bullet", "number"] },
+                  "items": { "type": "array", "items": { "type": "string" } },
+                  "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+                  "headerRow": { "type": "boolean" }
+                }
+              }
+            }
           }
         }
       }
@@ -70,7 +122,7 @@
       "type": "function",
       "function": {
         "name": "export_formatted_thesis",
-        "description": "Generate a formatted thesis .docx with title, optional subtitle/author, and headed sections.",
+        "description": "Generate an academic thesis .docx: centered title/subtitle/author, headed sections, justified body text. Defaults to Times New Roman 12pt, 1.5 line spacing, A4 with configurable margins; all overridable via options.",
         "parameters": {
           "type": "object",
           "required": ["title"],
@@ -85,8 +137,44 @@
                 "required": ["heading"],
                 "properties": {
                   "heading": { "type": "string" },
-                  "paragraphs": { "type": "array", "items": { "type": "string" } }
+                  "paragraphs": { "type": "array", "items": { "type": "string" } },
+                  "blocks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["type"],
+                      "properties": {
+                        "type": { "type": "string", "enum": ["heading", "paragraph", "list", "table", "pageBreak"] },
+                        "text": { "type": "string" },
+                        "level": { "type": "integer" },
+                        "alignment": { "type": "string", "enum": ["left", "center", "right", "both"] },
+                        "style": { "type": "string", "enum": ["bullet", "number"] },
+                        "items": { "type": "array", "items": { "type": "string" } },
+                        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+                        "headerRow": { "type": "boolean" }
+                      }
+                    }
+                  }
                 }
+              }
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "fontFamily": { "type": "string" },
+                "fontSizePt": { "type": "number" },
+                "lineSpacing": { "type": "number" },
+                "pageSize": { "description": "Preset name or explicit twips dimensions" },
+                "marginsCm": {
+                  "type": "object",
+                  "properties": {
+                    "top": { "type": "number" },
+                    "right": { "type": "number" },
+                    "bottom": { "type": "number" },
+                    "left": { "type": "number" }
+                  }
+                },
+                "appendix": { "type": "array" }
               }
             }
           }
@@ -103,8 +191,10 @@
     }
   ],
   "changelog": [
-    "Verify end-to-end OTA update bump from 1.2.1 to 1.2.2.",
-    "Bug fixes and stability improvements for DOCX read/create/edit tools.",
-    "No breaking changes; apiVersion remains 1."
+    "Real DOCX authoring: typed blocks (headings, bullet/numbered lists, tables, page breaks), configurable page setup and document defaults.",
+    "read_docx now preserves paragraph/table/break structure and unescapes XML entities correctly.",
+    "edit_docx_sections replaces text split across multiple runs and appends safely before any <w:sectPr> form; appendBlocks supported.",
+    "export_formatted_thesis emits styles.xml + numbering.xml with academic defaults (Times New Roman 12pt, 1.5 spacing, A4, configurable margins).",
+    "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
   ]
 }

@@ -24,8 +24,10 @@ theziz-mcp/
 │   │       ├── mcp.ts         #       -> dist/mcp.cjs   (MCP stdio server)
 │   │       ├── docx.ts        #       real OOXML implementation
 │   │       └── com.ts         #       COM adapter stub (unimplemented)
-│   ├── excel/                 #   office.excel (scaffold: status tool only)
-│   └── powerpoint/            #   office.powerpoint (scaffold: status tool only)
+│   ├── excel/                 #   office.excel (real XLSX via JSZip)
+│   │   └── src/xlsx.ts        #     workbook/worksheet/styles/sharedStrings OOXML
+│   └── powerpoint/            #   office.powerpoint (real PPTX via JSZip)
+│       └── src/pptx.ts        #     full part set: masters, layouts, notes, media
 ├── shared/
 │   ├── schemas/               #   component.json + manifest.json validators
 │   └── types/                 #   shared TypeScript contract types
@@ -38,7 +40,8 @@ theziz-mcp/
 │   └── manifest.sig           #     raw Ed25519 signature (64 bytes)
 ├── .keys/                     #   office-update-private.pem (gitignored — NEVER commit)
 ├── office-update-public.pem   #   Ed25519 public key embedded in theziz-desktop
-└── .github/workflows/test.yml #   CI: npm ci && npm test && npm run build
+├── .github/workflows/test.yml #   CI: test + build + package + audit (no secrets)
+└── .github/workflows/release.yml # Release: verify job + signed publish job
 ```
 
 ### Why components live under `packages/`
@@ -57,9 +60,9 @@ unrelated components into the repo root.
 
 | Package | Real working tools | Stubs |
 | ------- | ------------------ | ----- |
-| `office.word` | `create_docx`, `read_docx`, `edit_docx_sections`, `export_formatted_thesis` — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
-| `office.excel` | — | scaffold: only `status` (`implemented: false`) |
-| `office.powerpoint` | — | scaffold: only `status` (`implemented: false`) |
+| `office.word` | `create_docx` (typed blocks: headings, lists, tables, page breaks, page setup), `read_docx` (paragraph/table-aware), `edit_docx_sections` (cross-run replace, safe append before any `sectPr`), `export_formatted_thesis` (academic defaults: TNR 12pt, 1.5 spacing, A4, configurable margins) — pure OOXML via bundled JSZip, **no Microsoft Word needed** | `word_com_status` only *reports* COM availability (always `false`); the COM/live-Word adapter in `src/com.ts` is **not implemented** |
+| `office.excel` | `create_xlsx` (multi-sheet, header styling, cell formats, number formats, freeze panes, formulas with JS-computed cached values), `read_xlsx` (sharedStrings/inlineStr/numeric/bool/formula cells, sheet select, row/col limits), `update_formulas` (surgical cell upsert, fullCalcOnLoad), `build_summary_sheet` (COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas + cached values) — pure OOXML, **no Excel needed** | chart authoring not implemented; formula cached values cover the safe subset only (Excel recalculates the rest via `fullCalcOnLoad`) |
+| `office.powerpoint` | `create_pptx` (title/section/bullets/two_column/table/blank layouts, shapes, palette, speaker notes, PNG/JPEG images), `read_pptx` (sldIdLst order, texts, notes), `update_slide_content` (cross-run replace, title/bullets/notes, add/remove slides), `export_defense_deck` (8-slide academic defense template) — pure OOXML, **no PowerPoint needed** | chart parts not implemented |
 
 ## Component manifest (`component.json`)
 
@@ -69,7 +72,7 @@ Each `packages/<name>/component.json` describes one shippable component:
 {
   "id": "office.word",
   "name": "TheZiz Word",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "apiVersion": 1,
   "platform": "win32",
   "architecture": "x64",
@@ -157,7 +160,8 @@ Individual steps:
 | `npm run build`   | esbuild-bundles `src/index.ts` -> `dist/index.cjs` AND `src/mcp.ts` -> `dist/mcp.cjs` (shebang) per package |
 | `npm run package` | Writes `dist/components/<id>-<version>-<platform>-<arch>.zip` (component.json + index.cjs + LICENSES/) |
 | `npm run pack:mcp`| `npm pack` each package -> `dist/npm/theziz-<name>-mcp-<version>.tgz`                   |
-| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size and immutable tagged `assetUrl`s      |
+| `npm run manifest`| Writes `dist/manifest.json` with real SHA-256/size, immutable tagged `assetUrl`s, and additive `apiVersion`/`arch`/`sizeBytes` aliases |
+| `npm run audit:packages` | Static audit of every OTA ZIP: path safety, forbidden files/secrets, size caps, component.json validity, MCP tool parity, SHA-256/size vs manifest |
 | `npm run sign`    | Signs the exact raw bytes of `dist/manifest.json` -> `dist/manifest.sig` (raw Ed25519, 64 bytes) |
 
 `generate-manifest.mjs` options:
@@ -173,38 +177,35 @@ actually published.
 
 ## Cutting a release (e.g. `v1.0.4`)
 
+Releases are automated by `.github/workflows/release.yml` — see
+**[RELEASING.md](RELEASING.md)** for the full runbook (secrets setup, dry-run,
+rollback). In short:
+
 1. Bump the component version in `packages/<name>/component.json` (and its
    `package.json`) and update its `changelog`.
-2. Commit and push so CI is green.
-3. Generate artifacts locally:
+2. Commit, push, and merge to `main` so CI is green.
+3. Push an umbrella cumulative tag: `git tag v1.1.0 && git push origin v1.1.0`.
+   The `verify` job runs all gates and refuses to overwrite an existing
+   release; the `publish` job signs `manifest.json` in-memory from the
+   `OFFICE_UPDATE_PRIVATE_KEY` secret, re-verifies it, and uploads the assets.
 
-   ```powershell
-   npm ci
-   Remove-Item dist\manifest.json -ErrorAction SilentlyContinue   # fresh catalog
-   npm run build
-   npm run package
-   npm run pack:mcp
-   npm run manifest -- --tag=v1.0.4 --catalog-version=1.0.4 --min-app-version=1.0.0
-   npm run sign
-   ```
+Manual fallback (no tag push): Actions → **release** → Run workflow with
+`tag` + `dry_run: false`.
 
-4. Create the GitHub release **`v1.0.4`** (Latest, not Draft/Pre-release) and
-   upload **all** of:
-   - `dist/components/*.zip` (OTA components — required by `assetUrl`s)
-   - `dist/npm/*.tgz` (standalone MCP tarballs)
-   - `dist/manifest.json`
-   - `dist/manifest.sig`
-
-   The `assetUrl`s in the manifest are immutable and must match the release
-   tag exactly; the `.tgz` filenames embed the component version, so keep
-   `package.json` versions in sync with `component.json`.
+The `assetUrl`s in the manifest are immutable and must match the release
+tag exactly; the `.tgz` filenames embed the component version, so keep
+`package.json` versions in sync with `component.json`.
 
 ## Signing keys
 
 - `office-update-public.pem` — committed; embed this in `theziz-desktop`.
 - `.keys/office-update-private.pem` — **gitignored, never commit.** Used by
-  `npm run sign`. If missing, STOP and confirm before rotating keys — the
-  public key must stay in sync with the desktop app.
+  `npm run sign` as a local fallback. In CI the same key is supplied via the
+  `OFFICE_UPDATE_PRIVATE_KEY` secret (PEM or base64) and processed in memory;
+  `OFFICE_UPDATE_PRIVATE_KEY_PATH` / `OFFICE_UPDATE_PUBLIC_KEY` env vars are
+  also supported. See `scripts/sign-manifest.mjs --verify`. If the key is
+  missing, STOP and confirm before rotating — the public key must stay in
+  sync with the desktop app.
 
 Verify a signature (Node):
 

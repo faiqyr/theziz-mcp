@@ -10,11 +10,12 @@
   "scripts": {
     "build": "node scripts/build-components.mjs",
     "package": "node scripts/package-components.mjs",
+    "audit:packages": "node scripts/audit-packages.mjs",
     "pack:mcp": "node scripts/pack-mcp.mjs",
     "manifest": "node scripts/generate-manifest.mjs",
     "sign": "node scripts/sign-manifest.mjs",
     "keys": "node scripts/generate-keys.mjs",
-    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\"",
     "release": "npm run build && npm run package && npm run pack:mcp && npm run manifest && npm run sign"
   },
   "dependencies": {

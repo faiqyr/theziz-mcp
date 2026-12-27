@@ -69,8 +69,20 @@ export function validateReleaseManifest(data) {
       if (typeof c.zipFile !== "string" || !ZIP_RE.test(c.zipFile)) push("zipFile: invalid file name");
       if (typeof c.sha256 !== "string" || !SHA256_RE.test(c.sha256)) push("sha256: must be 64 lowercase hex chars");
       if (!Number.isInteger(c.size) || c.size < 0) push("size: must be a non-negative integer (bytes)");
+      // Additive aliases consumed by theziz-startup; must stay consistent.
+      if (c.apiVersion !== undefined && (!Number.isInteger(c.apiVersion) || c.apiVersion < 1)) {
+        push("apiVersion: must be an integer >= 1");
+      }
+      if (c.arch !== undefined && c.arch !== c.architecture) {
+        push("arch: must equal architecture");
+      }
+      if (c.sizeBytes !== undefined && c.sizeBytes !== c.size) {
+        push("sizeBytes: must equal size");
+      }
       if (typeof c.assetUrl !== "string" || !ASSET_URL_RE.test(c.assetUrl)) {
         push("assetUrl: must be an immutable GitHub release download URL for this repo");
+      } else if (c.assetUrl.includes("/releases/latest/download/") || /\/download\/latest\//.test(c.assetUrl)) {
+        push("assetUrl: releases/latest/download/ and a 'latest' tag segment are forbidden — use an immutable tag");
       }
     });
   }
