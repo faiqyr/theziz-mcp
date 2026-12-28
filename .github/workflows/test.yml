@@ -41,3 +41,6 @@ jobs:
 
       - name: Audit packages
         run: npm run audit:packages
+
+      - name: Audit skills
+        run: npm run audit:skills
