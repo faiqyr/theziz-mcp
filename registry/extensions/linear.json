@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "linear",
+  "slug": "linear",
+  "name": "Linear",
+  "description": "Manage sprints, triage issues, and update project roadmaps.",
+  "category": "developer-tools",
+  "author": "Linear",
+  "homepageUrl": "https://linear.app",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "oauth2"
+  },
+  "capabilities": [
+    "sprints",
+    "issues",
+    "roadmaps"
+  ]
+}

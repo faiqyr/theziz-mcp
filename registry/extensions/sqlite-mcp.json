@@ -1,0 +1,31 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "sqlite-mcp",
+  "slug": "sqlite-mcp",
+  "name": "SQLite MCP",
+  "description": "Query and inspect local .db and .sqlite database files safely.",
+  "category": "developer-tools",
+  "author": "Theziz",
+  "homepageUrl": "https://theziz.my.id",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "local"
+  },
+  "capabilities": [
+    "query",
+    "inspect"
+  ]
+}

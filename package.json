@@ -16,6 +16,8 @@
     "manifest": "node scripts/generate-manifest.mjs",
     "sign": "node scripts/sign-manifest.mjs",
     "keys": "node scripts/generate-keys.mjs",
+    "registry:index": "node scripts/generate-registry-index.mjs",
+    "validate:registry": "node scripts/validate-registry.mjs",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\"",
     "release": "npm run build && npm run package && npm run pack:mcp && npm run manifest && npm run sign"
   },

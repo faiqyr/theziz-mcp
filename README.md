@@ -28,10 +28,16 @@ theziz-mcp/
 │   │   └── src/xlsx.ts        #     workbook/worksheet/styles/sharedStrings OOXML
 │   └── powerpoint/            #   office.powerpoint (real PPTX via JSZip)
 │       └── src/pptx.ts        #     full part set: masters, layouts, notes, media
+├── registry/                  #   Extension catalog (public metadata)
+│   ├── index.json             #     GENERATED public catalog — published items only
+│   ├── categories.json        #     category slugs for the catalog
+│   └── extensions/<id>.json   #     per-extension manifest (metadata source of truth)
+├── skills/                    #   Official agent skills (SKILL.md packages, auto-synced)
+├── docs/REGISTRY.md           #   Registry architecture, schema, admin/desktop contracts
 ├── shared/
-│   ├── schemas/               #   component.json + manifest.json validators
+│   ├── schemas/               #   component.json + manifest.json + registry validators
 │   └── types/                 #   shared TypeScript contract types
-├── scripts/                   #   build / package / pack / manifest / sign
+├── scripts/                   #   build / package / pack / manifest / sign / registry
 ├── tests/                     #   node --test unit + live MCP stdio tests
 ├── dist/                      #   build output (gitignored)
 │   ├── components/*.zip       #     OTA component ZIPs for Theziz Desktop
@@ -195,6 +201,24 @@ Manual fallback (no tag push): Actions → **release** → Run workflow with
 The `assetUrl`s in the manifest are immutable and must match the release
 tag exactly; the `.tgz` filenames embed the component version, so keep
 `package.json` versions in sync with `component.json`.
+
+## Extension registry (catalog for startup-theziz + theziz-desktop)
+
+This repo is also the **git-backed source of truth** for the public
+extension catalog consumed by the Web Admin and Theziz Desktop:
+
+- `registry/extensions/<id>.json` — per-extension manifest (name,
+  description, icon, category, status, policy, auth contract, package ref).
+- `skills/<slug>/SKILL.md` — skill packages, auto-included in the catalog.
+- `registry/index.json` — **generated** public catalog (`npm run
+  registry:index`, committed). Contains only `status: "published"` items
+  in the exact `RegistryCatalogItem` shape the consumers already use.
+- `npm run validate:registry` — schema/cross-reference/freshness gate
+  (CI: `validate-registry.yml`).
+
+No binary hashes are duplicated into the registry for OTA components —
+those stay exclusively in the signed `dist/manifest.json`. Full details:
+**[docs/REGISTRY.md](docs/REGISTRY.md)**.
 
 ## Signing keys
 

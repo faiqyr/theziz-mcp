@@ -44,3 +44,6 @@ jobs:
 
       - name: Audit skills
         run: npm run audit:skills
+
+      - name: Validate registry
+        run: npm run validate:registry

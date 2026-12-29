@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "google-slides",
+  "slug": "google-slides",
+  "name": "Google Slides",
+  "description": "Read, edit, and add slides to your presentations.",
+  "category": "productivity",
+  "author": "Google",
+  "homepageUrl": "https://slides.google.com",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "oauth2"
+  },
+  "capabilities": [
+    "read",
+    "edit",
+    "add-slides"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "github",
+  "slug": "github",
+  "name": "GitHub",
+  "description": "Connect your GitHub account to give Theziz access to repos, issues, and PRs.",
+  "category": "developer-tools",
+  "author": "Theziz",
+  "homepageUrl": "https://github.com",
+  "extensionType": "builtin",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "builtin"
+  },
+  "capabilities": [
+    "repos",
+    "issues",
+    "prs"
+  ]
+}
