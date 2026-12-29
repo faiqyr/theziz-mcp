@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,22 +9,29 @@ import {
   loadComponents,
   loadCategories,
   loadExtensionManifests,
+  loadSkills,
   parseSkillMarkdown,
+  EXTENSIONS_DIR,
 } from '../scripts/registry-core.mjs';
 import {
   validateRegistryExtension,
   validateRegistryIndex,
 } from '../shared/schemas/validate.mjs';
 import { validateRegistry } from '../scripts/validate-registry.mjs';
+import { ensureExtensionManifests, stubForComponent } from '../scripts/sync-registry-index.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EXT_DIR = path.join(ROOT, 'registry', 'extensions');
-
-function tmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'tz-registry-index-'));
-}
 
 /* ── 1. repo state: real manifests all validate ── */
+
+test('registry: extension manifests are exactly the real packages (1:1 parity)', () => {
+  const components = loadComponents();
+  const manifests = loadExtensionManifests();
+  assert.equal(manifests.length, components.size, 'every packages/*/component.json needs exactly one manifest');
+  const componentIds = new Set(components.keys());
+  const bound = new Set(manifests.map((m) => m.data.componentId).filter(Boolean));
+  assert.deepEqual([...bound].sort(), [...componentIds].sort());
+});
 
 test('registry: every committed extension manifest validates', () => {
   const components = loadComponents();
@@ -39,9 +45,7 @@ test('registry: every committed extension manifest validates', () => {
     categorySlugs: new Set(categories.keys()),
     skillSlugs: skills,
   };
-  const manifests = loadExtensionManifests();
-  assert.ok(manifests.length >= 40, `expected the full connector catalog, got ${manifests.length}`);
-  for (const { file, data } of manifests) {
+  for (const { file, data } of loadExtensionManifests()) {
     const check = validateRegistryExtension(data, ctx);
     assert.ok(check.ok, `${file}: ${check.errors.join('; ')}`);
   }
@@ -51,24 +55,34 @@ test('registry: office.* manifests bind to real component.json ids', () => {
   const components = loadComponents();
   for (const id of ['office.word', 'office.excel', 'office.powerpoint']) {
     assert.ok(components.has(id), `missing component.json for ${id}`);
-    const file = path.join(EXT_DIR, `${id}.json`);
+    const file = path.join(EXTENSIONS_DIR, `${id}.json`);
     const m = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.equal(m.componentId, id);
     assert.equal(m.status, 'published');
+    assert.equal(m.distributionPolicy, 'available');
+    assert.equal(m.trustTier, 'verified');
+  }
+});
+
+test('registry: no placeholder seeds remain', () => {
+  const files = fs.readdirSync(EXTENSIONS_DIR).filter((f) => f.endsWith('.json'));
+  for (const gone of ['arxiv', 'zotero', 'github', 'canva', 'custom-remote-mcp', 'office.pdf', 'perplexity']) {
+    assert.ok(!files.includes(`${gone}.json`), `${gone}.json should have been removed`);
   }
 });
 
 /* ── 2. index generation ── */
 
-test('index: only published items emitted; office.pdf excluded', () => {
+test('index: contains exactly the real packages + real skills', () => {
   const { index } = buildRegistryIndex();
-  const ids = index.items.map((i) => i.id);
-  assert.ok(!ids.includes('office.pdf'), 'unpublished office.pdf leaked into index');
-  assert.ok(ids.includes('office.word'));
-  assert.ok(ids.includes('zotero'));
-  assert.ok(ids.includes('thesis-abstract-reviewer'), 'skills/ package missing from index');
-  const pdf = loadExtensionManifests().find((e) => e.data.id === 'office.pdf');
-  assert.equal(pdf.data.status, 'unpublished');
+  const ids = index.items.map((i) => i.id).sort();
+  const components = loadComponents();
+  const skills = loadSkills();
+  const expected = [
+    ...[...components.keys()].sort(),
+    ...[...skills.keys()].sort(),
+  ];
+  assert.deepEqual(ids, expected);
 });
 
 test('index: item shape mirrors RegistryCatalogItem contract', () => {
@@ -85,11 +99,6 @@ test('index: item shape mirrors RegistryCatalogItem contract', () => {
   assert.equal(word.assetUrl, undefined);
   assert.equal(word.sizeBytes, undefined);
 
-  const zot = index.items.find((i) => i.id === 'zotero');
-  assert.equal(zot.extensionType, 'connector');
-  assert.equal(zot.componentId, null);
-  assert.equal(zot.auth === undefined || typeof zot === 'object', true);
-
   const skill = index.items.find((i) => i.id === 'thesis-abstract-reviewer');
   assert.equal(skill.kind, 'skill');
   assert.equal(skill.commandSlug, 'thesis-abstract-reviewer');
@@ -100,10 +109,8 @@ test('index: categories resolve slug -> display name', () => {
   const { index } = buildRegistryIndex();
   const word = index.items.find((i) => i.id === 'office.word');
   assert.deepEqual(word.category, { slug: 'office', name: 'Office' });
-  const slugs = index.categories.map((c) => c.slug);
-  for (const s of ['office', 'research', 'productivity', 'developer-tools', 'other-integrations', 'academic-writing']) {
-    assert.ok(slugs.includes(s), `missing category ${s}`);
-  }
+  const slugs = index.categories.map((c) => c.slug).sort();
+  assert.deepEqual(slugs, ['academic-writing', 'office']);
 });
 
 test('index: validateRegistryIndex accepts generated output', () => {
@@ -112,12 +119,36 @@ test('index: validateRegistryIndex accepts generated output', () => {
   assert.ok(check.ok, check.errors.join('; '));
 });
 
-test('index: committed registry/index.json is fresh', () => {
+test('index: committed registry/index.json is fresh and parity-clean', () => {
   const report = validateRegistry();
-  assert.ok(report.ok, report.errors.join('\n'));
+  assert.ok(report.ok, [...report.errors, ...report.warnings].join('\n'));
 });
 
-/* ── 3. schema edge cases ── */
+/* ── 3. sync:registry ── */
+
+test('sync: every component already registered (dry-run creates nothing)', () => {
+  const parity = ensureExtensionManifests({ dryRun: true });
+  assert.deepEqual(parity.created, []);
+  assert.equal(parity.existing.length, parity.components);
+  assert.deepEqual(parity.orphans, []);
+});
+
+test('sync: stubForComponent produces a valid published manifest', () => {
+  const comp = loadComponents().get('office.word');
+  const stub = stubForComponent(comp);
+  const check = validateRegistryExtension(stub, {
+    componentIds: new Set(loadComponents().keys()),
+    categorySlugs: new Set(),
+    skillSlugs: new Set(),
+  });
+  assert.ok(check.ok, check.errors.join('; '));
+  assert.equal(stub.componentId, 'office.word');
+  assert.equal(stub.status, 'published');
+  assert.equal(stub.extensionType, 'plugin');
+  assert.equal(stub.category, 'office');
+});
+
+/* ── 4. schema edge cases ── */
 
 const VALID = {
   id: 'test-ext', kind: 'plugin', slug: 'test-ext', name: 'Test',
@@ -148,6 +179,20 @@ test('schema: unpublished entries may omit version', () => {
   assert.ok(check.ok, check.errors.join('; '));
 });
 
+test('schema: remote-mcp extension type accepted; metadataLocked/deletedAt validated', () => {
+  const ctx = { componentIds: new Set(), categorySlugs: new Set(), skillSlugs: new Set() };
+  const remote = { ...VALID, extensionType: 'remote-mcp' };
+  assert.ok(validateRegistryExtension(remote, ctx).ok);
+  const locked = { ...VALID, metadataLocked: true };
+  assert.ok(validateRegistryExtension(locked, ctx).ok);
+  const badLock = { ...VALID, metadataLocked: 'yes' };
+  assert.equal(validateRegistryExtension(badLock, ctx).ok, false);
+  const deleted = { ...VALID, deletedAt: '2025-01-01T00:00:00Z' };
+  assert.ok(validateRegistryExtension(deleted, ctx).ok);
+  const badDeleted = { ...VALID, deletedAt: 'not-a-date' };
+  assert.equal(validateRegistryExtension(badDeleted, ctx).ok, false);
+});
+
 test('schema: non-OTA package block validates format rules', () => {
   const ctx = { componentIds: new Set(), categorySlugs: new Set(), skillSlugs: new Set() };
   const ok = {
@@ -164,7 +209,7 @@ test('schema: non-OTA package block validates format rules', () => {
   assert.equal(validateRegistryExtension(badUrl, ctx).ok, false);
 });
 
-/* ── 4. skill parsing ── */
+/* ── 5. skill parsing ── */
 
 test('skills: SKILL.md frontmatter parses with required fields', () => {
   const p = path.join(ROOT, 'skills', 'thesis-abstract-reviewer', 'SKILL.md');

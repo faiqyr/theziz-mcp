@@ -28,6 +28,24 @@ dist/manifest.json + .sig       SIGNED release catalog (binary integrity SoT)
 `registry/index.json` is **generated** by `npm run registry:index` and must
 be committed. CI fails if it is stale (`npm run validate:registry`).
 
+### 1:1 parity rule
+
+The registry mirrors **only real implementations** — no seed placeholders:
+
+- Every `packages/<pkg>/component.json` MUST have a matching
+  `registry/extensions/<id>.json` (`componentId`-bound). `npm run
+  sync:registry` creates missing stubs and regenerates the index — adding
+  N packages then syncing grows the catalog automatically.
+- `skills/<slug>/SKILL.md` packages are auto-included; no manifest needed.
+- Sync NEVER overwrites existing manifests (Admin edits +
+  `metadataLocked: true` preserved) and never resurrects `deletedAt`
+  entries.
+- `npm run validate:registry` (= `audit:registry`) fails on: missing
+  package→manifest registration, orphan `componentId`s, published official
+  plugins with no `packages/` backing (unless `extensionType:
+  "remote-mcp"` or a `package` block), index↔manifest mismatches, secret
+  patterns, and insecure `http://` URLs.
+
 ## Public catalog
 
 `registry/index.json` contains ONLY `status: "published"` items, shaped

@@ -155,6 +155,11 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
       report.warnings.push(`${file}: ${check.errors.join("; ")}`);
       continue;
     }
+    // Soft-deleted entries never reach the public catalog.
+    if (data.deletedAt) {
+      report.warnings.push(`${file}: skipped (deletedAt=${data.deletedAt})`);
+      continue;
+    }
     if (seenIds.has(data.id)) {
       report.warnings.push(`${file}: duplicate registry id "${data.id}"`);
       continue;

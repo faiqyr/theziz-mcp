@@ -2,10 +2,6 @@
   "schemaVersion": 1,
   "categories": [
     { "slug": "office", "name": "Office", "kind": "plugin", "description": "Document, spreadsheet, and presentation tools", "sortOrder": 10 },
-    { "slug": "productivity", "name": "Productivity", "kind": "plugin", "description": "Everyday workflow connectors", "sortOrder": 20 },
-    { "slug": "research", "name": "Research", "kind": "plugin", "description": "Literature, citations, and academic search", "sortOrder": 30 },
-    { "slug": "developer-tools", "name": "Developer Tools", "kind": "plugin", "description": "Repositories, databases, and automation", "sortOrder": 40 },
-    { "slug": "other-integrations", "name": "Integrations", "kind": "plugin", "description": "Design, media, and niche service connectors", "sortOrder": 50 },
     { "slug": "academic-writing", "name": "Academic Writing", "kind": "skill", "description": "Thesis and paper workflow skills", "sortOrder": 10 }
   ]
 }
