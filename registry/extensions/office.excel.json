@@ -1,6 +1,6 @@
 {
   "kind": "plugin",
-  "status": "draft",
+  "status": "unpublished",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -27,5 +27,5 @@
   "iconUrl": null,
   "changelog": [],
   "publishedAt": "2026-12-29T05:15:35.679Z",
-  "updatedAt": "2026-12-29T13:11:52.555Z"
+  "updatedAt": "2026-12-29T13:12:23.020Z"
 }
