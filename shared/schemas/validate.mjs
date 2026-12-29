@@ -18,7 +18,7 @@ const PACKAGE_URL_RE =
   /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[^/\s]+\/[^/\s]+$/;
 
 const REGISTRY_KINDS = new Set(["plugin", "skill"]);
-const EXTENSION_TYPES = new Set(["connector", "builtin", "plugin"]);
+const EXTENSION_TYPES = new Set(["connector", "builtin", "plugin", "remote-mcp"]);
 const STATUSES = new Set(["draft", "published", "unpublished", "archived"]);
 const POLICIES = new Set(["available", "required", "hidden"]);
 const TRUST_TIERS = new Set(["verified", "community"]);
@@ -259,6 +259,18 @@ export function validateRegistryExtension(data, ctx = {}) {
   }
   optString(data, "publishedAt", errors);
   optString(data, "updatedAt", errors);
+  optString(data, "deletedAt", errors);
+
+  // Admin-managed flags: metadataLocked freezes catalog fields from sync
+  // regeneration; deletedAt soft-deletes the entry (excluded from index).
+  if (data.metadataLocked !== undefined && typeof data.metadataLocked !== "boolean") {
+    push("metadataLocked: must be a boolean");
+  }
+  if (data.deletedAt !== undefined && data.deletedAt !== null) {
+    if (typeof data.deletedAt !== "string" || Number.isNaN(Date.parse(data.deletedAt))) {
+      push("deletedAt: must be an ISO-8601 timestamp string or null");
+    }
+  }
 
   return { ok: errors.length === 0, errors };
 }

@@ -27,6 +27,7 @@ import {
 } from "./registry-core.mjs";
 import { validateRegistryExtension, validateRegistryIndex } from "../shared/schemas/validate.mjs";
 import { auditSkills } from "./audit-skills.mjs";
+import { ensureExtensionManifests } from "./sync-registry-index.mjs";
 
 function argValue(argv, name) {
   const arg = argv.find((a) => a.startsWith(`--${name}=`));
@@ -76,7 +77,48 @@ export function validateRegistry({ skillsDir, extensionsDir } = {}) {
   for (const e of skillReport.errors) errors.push(e);
   for (const w of skillReport.warnings) warnings.push(w);
 
-  // ── 4. index freshness ──
+  // ── 3b. secret / unsafe-content scan on extension manifests ──
+  const SECRET_RE =
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:api[_-]?key|secret|token|password)["'\s]*[:=]["'\s]*[A-Za-z0-9_\-]{20,}/i;
+  const INSECURE_URL_RE = /"(?:homepageUrl|iconUrl|url)"\s*:\s*"http:\/\/(?!localhost|127\.0\.0\.1)/;
+  for (const { file } of extensions) {
+    const raw = readFileSync(join(EXTENSIONS_DIR, file), "utf8");
+    if (SECRET_RE.test(raw)) errors.push(`registry/extensions/${file}: possible secret material`);
+    if (INSECURE_URL_RE.test(raw)) errors.push(`registry/extensions/${file}: insecure http:// URL (https or localhost only)`);
+  }
+
+  // ── 3c. 1:1 parity — every packages/*/component.json must be registered ──
+  const parity = ensureExtensionManifests({ dryRun: true });
+  for (const id of parity.created) {
+    errors.push(`packages component "${id}" has no registry/extensions manifest — run \`npm run sync:registry\``);
+  }
+  for (const o of parity.orphans) {
+    warnings.push(`orphan manifest (componentId has no package): ${o}`);
+  }
+
+  // ── 3d. no phantom official plugins ──
+  // A published kind=plugin with sourceType official/builtin must be backed
+  // by a real implementation: a packages/ component, a `package` block, or an
+  // explicit remote-mcp extension type. Everything else is a seed placeholder.
+  for (const { file, data } of extensions) {
+    if (
+      data?.kind === "plugin" &&
+      (data.sourceType === "official" || data.sourceType === "builtin") &&
+      data.status === "published" &&
+      data.extensionType !== "remote-mcp" &&
+      !data.package
+    ) {
+      const backed = data.componentId && components.has(data.componentId);
+      if (!backed) {
+        errors.push(
+          `registry/extensions/${file}: published official plugin "${data.id}" has no packages/ implementation ` +
+          `(set componentId, a package block, or extensionType "remote-mcp")`
+        );
+      }
+    }
+  }
+
+  // ── 4. index freshness + source parity ──
   const { index } = buildRegistryIndex();
   const idxCheck = validateRegistryIndex(index);
   for (const e of idxCheck.errors) errors.push(`generated index: ${e}`);
@@ -96,6 +138,28 @@ export function validateRegistry({ skillsDir, extensionsDir } = {}) {
       const strip = (o) => JSON.stringify({ ...o, generatedAt: "" });
       if (strip(current) !== strip(index)) {
         errors.push("registry/index.json is STALE — run `npm run registry:index` and commit the result");
+      }
+      // Explicit source parity on the COMMITTED index: every plugin item must
+      // trace to a registry/extensions manifest; every skill item to skills/.
+      const extById = new Map(extensions.map((m) => [m.data?.id, m]));
+      for (const it of current.items ?? []) {
+        if (it.kind === "plugin") {
+          const m = extById.get(it.id);
+          if (!m) {
+            errors.push(`index item "${it.id}": no registry/extensions manifest`);
+          } else if (m.data.status !== "published" || m.data.deletedAt) {
+            errors.push(`index item "${it.id}": manifest is not published (status=${m.data.status})`);
+          }
+        } else if (it.kind === "skill" && !skillSlugs.has(it.id) && !skillSlugs.has(it.commandSlug)) {
+          errors.push(`index item "${it.id}": no skills/${it.id}/SKILL.md package`);
+        }
+      }
+      // ...and the reverse: every published manifest must appear in the index.
+      for (const { data } of extensions) {
+        if (data?.status === "published" && !data.deletedAt) {
+          const inIndex = (current.items ?? []).some((it) => it.id === data.id);
+          if (!inIndex) errors.push(`published manifest "${data.id}" missing from index.json`);
+        }
       }
     }
   }
