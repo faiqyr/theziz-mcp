@@ -1,39 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T05:15:35.679Z",
+  "generatedAt": "2026-12-29T13:11:40.107Z",
   "registryVersion": "registry-2026-12-29",
   "items": [
-    {
-      "kind": "plugin",
-      "id": "office.excel",
-      "slug": "office.excel",
-      "name": "Theziz Excel",
-      "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
-      "iconUrl": null,
-      "category": {
-        "slug": "office",
-        "name": "Office"
-      },
-      "trustTier": "verified",
-      "author": "Theziz",
-      "sourceType": "official",
-      "sourceRepo": null,
-      "latestVersion": "1.1.0",
-      "releaseDate": null,
-      "distributionPolicy": "available",
-      "extensionType": "plugin",
-      "componentId": "office.excel",
-      "changelog": [
-        "Real XLSX authoring via OOXML/JSZip: multi-sheet workbooks, sharedStrings, dynamic styles.xml (fonts/fills/xfs/numFmt), theme, auto column widths, freeze panes.",
-        "create_xlsx supports formulas with JS-computed cached <v> values for safe functions (SUM/AVERAGE/COUNT/COUNTA/MIN/MAX and cell arithmetic) plus <calcPr fullCalcOnLoad=\"1\"/>.",
-        "read_xlsx handles sharedStrings/inlineStr/numeric/boolean/formula cells, sheet selection, and row/column limits.",
-        "update_formulas surgically upserts cells on a target sheet without touching other sheets, styles, or data.",
-        "build_summary_sheet appends/replaces a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
-        "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
-      ],
-      "homepageUrl": "https://theziz.my.id",
-      "publishedAt": "2026-12-29T05:15:35.679Z"
-    },
     {
       "kind": "plugin",
       "id": "office.powerpoint",
