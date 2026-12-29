@@ -13,8 +13,8 @@
   "dependencies": [],
   "id": "office.excel",
   "slug": "office.excel",
-  "name": "TheZiz Excel",
-  "description": "Spreadsheet creation and analysis tools for Theziz Desktop.",
+  "name": "Theziz Excel",
+  "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
   "category": "office",
   "author": "Theziz",
   "homepageUrl": "https://theziz.my.id",
@@ -23,5 +23,9 @@
   "version": "1.1.0",
   "capabilities": [
     "documents"
-  ]
+  ],
+  "iconUrl": null,
+  "changelog": [],
+  "publishedAt": "2026-12-29T05:15:35.679Z",
+  "updatedAt": "2026-12-29T05:15:35.679Z"
 }

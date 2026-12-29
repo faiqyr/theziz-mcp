@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T04:53:49.264Z",
+  "generatedAt": "2026-12-29T05:15:35.679Z",
   "registryVersion": "registry-2026-12-29",
   "items": [
     {
       "kind": "plugin",
       "id": "office.excel",
       "slug": "office.excel",
-      "name": "TheZiz Excel",
-      "description": "Spreadsheet creation and analysis tools for Theziz Desktop.",
+      "name": "Theziz Excel",
+      "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
       "iconUrl": null,
       "category": {
         "slug": "office",
@@ -31,7 +31,8 @@
         "build_summary_sheet appends/replaces a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
         "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
       ],
-      "homepageUrl": "https://theziz.my.id"
+      "homepageUrl": "https://theziz.my.id",
+      "publishedAt": "2026-12-29T05:15:35.679Z"
     },
     {
       "kind": "plugin",
