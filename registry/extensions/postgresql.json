@@ -1,0 +1,41 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "postgresql",
+  "slug": "postgresql",
+  "name": "PostgreSQL",
+  "description": "Inspect schemas, browse tables, and run safe SQL queries via MCP.",
+  "category": "developer-tools",
+  "author": "PostgreSQL",
+  "homepageUrl": "https://www.postgresql.org",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "connection-string"
+  },
+  "capabilities": [
+    "schema",
+    "tables",
+    "safe-sql"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "connectionString": {
+        "type": "string",
+        "description": "User-supplied DSN — never stored in the registry"
+      }
+    }
+  }
+}

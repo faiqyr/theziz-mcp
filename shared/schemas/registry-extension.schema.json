@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Theziz Registry Extension Manifest",
+  "description": "Per-extension catalog manifest in registry/extensions/<id>.json. Source of truth for catalog metadata (name/description/category/status/policy). Binary integrity fields live ONLY in the signed release manifest.json — never duplicate them here for OTA components.",
+  "type": "object",
+  "required": ["id", "kind", "slug", "name", "status"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,127}$",
+      "description": "Public registry id, e.g. office.word, zotero, thesis-abstract-reviewer"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["plugin", "skill"],
+      "description": "Wire kind consumed by theziz-startup/desktop. Connectors use kind=plugin + extensionType=connector."
+    },
+    "slug": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "iconUrl": { "type": ["string", "null"] },
+    "category": {
+      "type": "string",
+      "description": "Category slug — must exist in registry/categories.json"
+    },
+    "categoryName": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "author": { "type": ["string", "null"] },
+    "homepageUrl": { "type": ["string", "null"] },
+    "trustTier": { "type": "string", "enum": ["verified", "community"] },
+    "sourceType": {
+      "type": "string",
+      "enum": ["builtin", "official", "community", "github", "user"]
+    },
+    "sourceRepo": { "type": ["string", "null"] },
+    "extensionType": {
+      "type": "string",
+      "enum": ["connector", "builtin", "plugin"],
+      "description": "Required when kind=plugin."
+    },
+    "componentId": {
+      "type": ["string", "null"],
+      "description": "OTA component binding (packages/*/component.json id, e.g. office.word). Null for metadata-only entries."
+    },
+    "commandSlug": {
+      "type": ["string", "null"],
+      "description": "Skill-only slash-command slug."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "published", "unpublished", "archived"],
+      "description": "Publication state. Only 'published' enters registry/index.json."
+    },
+    "distributionPolicy": {
+      "type": "string",
+      "enum": ["available", "required", "hidden"]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$",
+      "description": "Explicit version — REQUIRED for metadata-only entries (no componentId, not a skills/ package). Ignored for componentId-bound plugins and skills/ entries (their own manifests win)."
+    },
+    "minDesktopVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
+    "apiVersion": { "type": "integer", "minimum": 1 },
+    "supportedPlatforms": { "type": "array", "items": { "type": "string" } },
+    "permissions": { "type": "array", "items": { "type": "string" } },
+    "capabilities": { "type": "array", "items": { "type": "string" } },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "string" },
+          "optional": { "type": "boolean" }
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "description": "Public auth contract — NEVER store user credentials here.",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["oauth2", "api-key", "bearer", "bot-token", "local", "connection-string", "self-hosted", "user-supplied", "builtin", "none"]
+        },
+        "docsUrl": { "type": ["string", "null"] }
+      }
+    },
+    "configSchema": {
+      "type": "object",
+      "description": "JSON-Schema describing user-supplied configuration fields (names/types only — never values)."
+    },
+    "package": {
+      "type": "object",
+      "description": "Non-OTA binary distribution. FORBIDDEN for componentId-bound OTA components — their sha256/assetUrl live exclusively in the signed release manifest.json.",
+      "required": ["url", "sha256", "sizeBytes", "format"],
+      "properties": {
+        "url": { "type": "string" },
+        "fileName": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "format": { "type": "string", "enum": ["zip", "tar.gz", "tgz", "skill-dir"] },
+        "signature": { "type": "string" },
+        "signingKeyId": { "type": "string" }
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Release notes — used for metadata-only entries. componentId-bound plugins take changelog from component.json instead."
+    },
+    "publishedAt": { "type": ["string", "null"], "format": "date-time" },
+    "updatedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

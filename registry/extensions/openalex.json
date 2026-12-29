@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "openalex",
+  "slug": "openalex",
+  "name": "OpenAlex",
+  "description": "Query open bibliographic metadata, author profiles, and research trends across publications.",
+  "category": "research",
+  "author": "OurResearch",
+  "homepageUrl": "https://openalex.org",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "api-key"
+  },
+  "capabilities": [
+    "metadata",
+    "authors",
+    "trends"
+  ]
+}

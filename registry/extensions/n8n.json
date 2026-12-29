@@ -1,0 +1,42 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "n8n",
+  "slug": "n8n",
+  "name": "n8n",
+  "description": "Trigger and monitor automated workflows connected to your n8n instance.",
+  "category": "developer-tools",
+  "author": "n8n",
+  "homepageUrl": "https://n8n.io",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "self-hosted"
+  },
+  "capabilities": [
+    "trigger",
+    "monitor"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "baseUrl": {
+        "type": "string"
+      },
+      "apiKey": {
+        "type": "string"
+      }
+    }
+  }
+}

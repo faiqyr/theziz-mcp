@@ -1,0 +1,42 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "local-fs-mcp",
+  "slug": "local-fs-mcp",
+  "name": "Local Filesystem MCP",
+  "description": "Scoped local folder access via @modelcontextprotocol/server-filesystem.",
+  "category": "developer-tools",
+  "author": "Theziz",
+  "homepageUrl": "https://theziz.my.id",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "local"
+  },
+  "capabilities": [
+    "read",
+    "write-scoped"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "allowedDirs": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

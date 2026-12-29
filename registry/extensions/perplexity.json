@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "perplexity",
+  "slug": "perplexity",
+  "name": "Perplexity",
+  "description": "Search the live web and academic sources, run deep research reports, and get cited answers — wired into Theziz chat for literature reviews and related-work sections.",
+  "category": "research",
+  "author": "Perplexity",
+  "homepageUrl": "https://www.perplexity.ai",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "api-key"
+  },
+  "capabilities": [
+    "web-search",
+    "deep-research",
+    "citations"
+  ]
+}

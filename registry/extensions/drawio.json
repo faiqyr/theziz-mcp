@@ -1,0 +1,32 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "drawio",
+  "slug": "drawio",
+  "name": "Draw.io / Mermaid",
+  "description": "Generate research flowcharts, system architecture diagrams, and framework figures as draw.io or Mermaid.",
+  "category": "other-integrations",
+  "author": "diagrams.net",
+  "homepageUrl": "https://www.drawio.com",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "none"
+  },
+  "capabilities": [
+    "flowcharts",
+    "architecture",
+    "mermaid"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "office.powerpoint",
+  "slug": "office.powerpoint",
+  "name": "TheZiz PowerPoint",
+  "description": "Presentation creation tools for Theziz Desktop.",
+  "category": "office",
+  "author": "Theziz",
+  "homepageUrl": "https://theziz.my.id",
+  "extensionType": "plugin",
+  "componentId": "office.powerpoint",
+  "version": "1.1.0",
+  "capabilities": [
+    "documents"
+  ]
+}

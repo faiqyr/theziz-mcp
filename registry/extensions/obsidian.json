@@ -1,0 +1,31 @@
+{
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "id": "obsidian",
+  "slug": "obsidian",
+  "name": "Obsidian",
+  "description": "Read and update local Markdown research notes with backlinks via the Obsidian MCP bridge.",
+  "category": "productivity",
+  "author": "Obsidian",
+  "homepageUrl": "https://obsidian.md",
+  "extensionType": "connector",
+  "componentId": null,
+  "version": "1.0.0",
+  "auth": {
+    "method": "local"
+  },
+  "capabilities": [
+    "notes",
+    "backlinks"
+  ]
+}
