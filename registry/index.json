@@ -1,38 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T13:12:52.226Z",
-  "registryVersion": "registry-2026-12-29",
+  "generatedAt": "2026-12-30T06:28:32.172Z",
+  "registryVersion": "registry-2026-12-30",
   "items": [
-    {
-      "kind": "plugin",
-      "id": "office.powerpoint",
-      "slug": "office.powerpoint",
-      "name": "TheZiz PowerPoint",
-      "description": "Presentation creation tools for Theziz Desktop.",
-      "iconUrl": null,
-      "category": {
-        "slug": "office",
-        "name": "Office"
-      },
-      "trustTier": "verified",
-      "author": "Theziz",
-      "sourceType": "official",
-      "sourceRepo": null,
-      "latestVersion": "1.1.0",
-      "releaseDate": null,
-      "distributionPolicy": "available",
-      "extensionType": "plugin",
-      "componentId": "office.powerpoint",
-      "changelog": [
-        "Real PPTX authoring via OOXML/JSZip: complete part set (presentation, slideMaster/Layout, theme, notesMaster, notesSlides, media) — no MS Office repair dialogs.",
-        "create_pptx supports title/section/bullets/two_column/table/blank layouts, shapes, palette theming, speaker notes, and PNG/JPEG images (magic-byte validated).",
-        "read_pptx reads slides in sldIdLst order with per-slide texts and speaker notes.",
-        "update_slide_content does cross-run <a:r><a:t> replace, title/bullet updates, notes editing, and slide add/remove while preserving masters/layouts/theme.",
-        "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
-        "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
-      ],
-      "homepageUrl": "https://theziz.my.id"
-    },
     {
       "kind": "plugin",
       "id": "office.word",
@@ -60,7 +30,12 @@
         "export_formatted_thesis emits styles.xml + numbering.xml with academic defaults (Times New Roman 12pt, 1.5 spacing, A4, configurable margins).",
         "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
       ],
-      "homepageUrl": "https://theziz.my.id"
+      "homepageUrl": "https://theziz.my.id",
+      "distributionMode": "ota-component",
+      "minDesktopVersion": "1.0.0",
+      "supportedPlatforms": [
+        "win32"
+      ]
     },
     {
       "kind": "skill",
@@ -80,6 +55,7 @@
       "latestVersion": "1.0.0",
       "releaseDate": null,
       "distributionPolicy": "available",
+      "distributionMode": "skill-package",
       "commandSlug": "thesis-abstract-reviewer"
     }
   ],
