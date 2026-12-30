@@ -108,9 +108,28 @@ test('index: item shape mirrors RegistryCatalogItem contract', () => {
 test('index: categories resolve slug -> display name', () => {
   const { index } = buildRegistryIndex();
   const word = index.items.find((i) => i.id === 'office.word');
-  assert.deepEqual(word.category, { slug: 'office', name: 'Office' });
+  assert.deepEqual(word.category, { slug: 'office', name: 'Office & Dokumen' });
   const slugs = index.categories.map((c) => c.slug).sort();
-  assert.deepEqual(slugs, ['academic-writing', 'office']);
+  assert.deepEqual(slugs, [
+    'academic-writing', 'data-code', 'design-media', 'office', 'productivity', 'research',
+  ]);
+});
+
+test('index: distributionMode derived for every published item', () => {
+  const { index } = buildRegistryIndex();
+  for (const it of index.items) {
+    assert.ok(it.distributionMode, `${it.id} missing distributionMode`);
+  }
+  assert.equal(index.items.find((i) => i.id === 'office.word').distributionMode, 'ota-component');
+  assert.equal(index.items.find((i) => i.id === 'thesis-abstract-reviewer').distributionMode, 'skill-package');
+});
+
+test('index: generation is deterministic for a fixed timestamp', async () => {
+  const { indexJson } = await import('../scripts/generate-registry-index.mjs');
+  const fixed = new Date('2026-01-01T00:00:00.000Z');
+  const a = JSON.stringify(indexJson({ now: fixed }).index);
+  const b = JSON.stringify(indexJson({ now: fixed }).index);
+  assert.equal(a, b);
 });
 
 test('index: validateRegistryIndex accepts generated output', () => {
@@ -207,6 +226,137 @@ test('schema: non-OTA package block validates format rules', () => {
   assert.equal(validateRegistryExtension(badSha, ctx).ok, false);
   const badUrl = { ...ok, package: { ...ok.package, url: 'https://evil.example.com/x.zip' } };
   assert.equal(validateRegistryExtension(badUrl, ctx).ok, false);
+});
+
+/* ── 4b. distributionMode / connector / bundle / marketplace fields ── */
+
+const RICH_CTX = {
+  componentIds: new Set(['office.word']),
+  categorySlugs: new Set(['office', 'academic-writing', 'research']),
+  skillSlugs: new Set(['thesis-abstract-reviewer']),
+  registryIds: new Set(['office.word', 'thesis-abstract-reviewer', 'test-ext']),
+};
+
+test('schema: hybrid plugin bundle (connector + skills + marketplace) validates', () => {
+  const hybrid = {
+    ...VALID,
+    distributionMode: 'github-package',
+    hasConnector: true,
+    hasSkills: true,
+    skillPaths: ['skills/thesis-abstract-reviewer', 'skills/thesis-abstract-reviewer/SKILL.md'],
+    components: ['office.word'],
+    connection: {
+      mode: 'remote-mcp',
+      transport: 'streamable-http',
+      endpoint: 'https://mcp.example.com/rpc',
+      interactive: true,
+    },
+    auth: { method: 'oauth', scopes: ['read'], docsUrl: 'https://example.com/docs' },
+    tagline: 'All-in-one thesis toolkit',
+    longDescription: 'Bundles Word OTA component, a remote MCP connector, and review skills.',
+    categories: ['office', 'academic-writing'],
+    workflowTags: ['thesis', 'review'],
+    tryPrompts: ['Review my abstract'],
+    showcase: [{ caption: 'Demo', imageUrl: 'https://example.com/img.png' }],
+    relatedIds: ['office.word', 'thesis-abstract-reviewer'],
+    featuredRank: 1,
+    links: { website: 'https://example.com', docs: 'https://example.com/docs', privacyPolicy: 'https://example.com/privacy' },
+    security: { egressDomains: ['api.example.com'], scanStatus: 'passed' },
+    compatibility: { minDesktopVersion: '1.0.0', platforms: ['win32'], arch: ['x64'], apiVersion: 1 },
+    license: 'MIT',
+    listedAt: '2026-01-01T00:00:00Z',
+  };
+  const check = validateRegistryExtension(hybrid, RICH_CTX);
+  assert.ok(check.ok, check.errors.join('; '));
+});
+
+test('schema: explicit distributionMode values all accepted', () => {
+  for (const m of ['builtin', 'ota-component', 'github-package', 'remote-mcp', 'skill-package']) {
+    const check = validateRegistryExtension({ ...VALID, distributionMode: m }, RICH_CTX);
+    assert.ok(check.ok, `${m}: ${check.errors.join('; ')}`);
+  }
+  assert.equal(validateRegistryExtension({ ...VALID, distributionMode: 'sideways' }, RICH_CTX).ok, false);
+});
+
+test('schema: connection endpoint rules (https, no private hosts unless dev)', () => {
+  const base = { ...VALID, extensionType: 'remote-mcp' };
+  const good = { ...base, connection: { mode: 'remote-mcp', endpoint: 'https://mcp.example.com/rpc' } };
+  assert.ok(validateRegistryExtension(good, RICH_CTX).ok);
+  // missing endpoint for remote-mcp
+  assert.equal(validateRegistryExtension({ ...base, connection: { mode: 'remote-mcp' } }, RICH_CTX).ok, false);
+  // http endpoint rejected
+  const http = { ...base, connection: { mode: 'remote-mcp', endpoint: 'http://mcp.example.com/rpc' } };
+  assert.equal(validateRegistryExtension(http, RICH_CTX).ok, false);
+  // private IP rejected for remote-mcp
+  const priv = { ...base, connection: { mode: 'remote-mcp', endpoint: 'https://192.168.1.10/rpc' } };
+  assert.equal(validateRegistryExtension(priv, RICH_CTX).ok, false);
+  const local = { ...base, connection: { mode: 'remote-mcp', endpoint: 'https://localhost:8080/rpc' } };
+  assert.equal(validateRegistryExtension(local, RICH_CTX).ok, false);
+  // ...but allowed with explicit dev flag
+  const dev = { ...base, connection: { mode: 'remote-mcp', endpoint: 'http://localhost:8080/rpc', dev: true } };
+  assert.ok(validateRegistryExtension(dev, RICH_CTX).ok, JSON.stringify(validateRegistryExtension(dev, RICH_CTX).errors));
+  // javascript:/data: schemes always rejected
+  const js = { ...base, connection: { mode: 'remote-mcp', endpoint: 'javascript:alert(1)' } };
+  assert.equal(validateRegistryExtension(js, RICH_CTX).ok, false);
+  // local-mcp may omit endpoint (stdio command instead)
+  const lm = { ...VALID, connection: { mode: 'local-mcp', transport: 'stdio' } };
+  assert.ok(validateRegistryExtension(lm, RICH_CTX).ok);
+});
+
+test('schema: skillPaths rejects traversal and unknown skills', () => {
+  const ok = { ...VALID, hasSkills: true, skillPaths: ['skills/thesis-abstract-reviewer'] };
+  assert.ok(validateRegistryExtension(ok, RICH_CTX).ok);
+  for (const bad of [
+    'skills/../etc/passwd',
+    'skills/thesis-abstract-reviewer/../../x',
+    '/abs/path',
+    'skills/NOPE',
+    'other-dir/x',
+  ]) {
+    const res = validateRegistryExtension({ ...VALID, skillPaths: [bad] }, RICH_CTX);
+    assert.equal(res.ok, false, `should reject ${bad}`);
+  }
+});
+
+test('schema: relatedIds must resolve and links must be safe URLs', () => {
+  const badRel = { ...VALID, relatedIds: ['does-not-exist'] };
+  assert.equal(validateRegistryExtension(badRel, RICH_CTX).ok, false);
+  const selfRel = { ...VALID, relatedIds: ['test-ext'] };
+  assert.equal(validateRegistryExtension(selfRel, RICH_CTX).ok, false);
+  const okRel = { ...VALID, relatedIds: ['office.word', 'thesis-abstract-reviewer'] };
+  assert.ok(validateRegistryExtension(okRel, RICH_CTX).ok);
+  const jsLink = { ...VALID, links: { website: 'javascript:alert(1)' } };
+  assert.equal(validateRegistryExtension(jsLink, RICH_CTX).ok, false);
+  const dataLink = { ...VALID, links: { docs: 'data:text/html,x' } };
+  assert.equal(validateRegistryExtension(dataLink, RICH_CTX).ok, false);
+  const okLinks = { ...VALID, links: { website: 'https://example.com', privacyPolicy: 'https://example.com/p' } };
+  assert.ok(validateRegistryExtension(okLinks, RICH_CTX).ok);
+});
+
+test('schema: marketplace field shapes enforced', () => {
+  assert.equal(validateRegistryExtension({ ...VALID, categories: ['nope'] }, RICH_CTX).ok, false);
+  assert.equal(validateRegistryExtension({ ...VALID, showcase: [{ imageUrl: 'http://insecure.example.com/x.png' }] }, RICH_CTX).ok, false);
+  assert.equal(validateRegistryExtension({ ...VALID, featuredRank: -1 }, RICH_CTX).ok, false);
+  assert.equal(validateRegistryExtension({ ...VALID, listedAt: 'not-a-date' }, RICH_CTX).ok, false);
+  assert.equal(validateRegistryExtension({ ...VALID, security: { scanStatus: 'bogus' } }, RICH_CTX).ok, false);
+  const ok = {
+    ...VALID,
+    categories: ['office'],
+    showcase: [{ caption: 'c', imageUrl: 'https://example.com/x.png' }],
+    featuredRank: 0,
+    listedAt: '2026-01-01T00:00:00Z',
+    security: { egressDomains: ['api.example.com'], scanStatus: 'passed' },
+    compatibility: { minDesktopVersion: '1.0.0', platforms: ['win32'], apiVersion: 1 },
+  };
+  const res = validateRegistryExtension(ok, RICH_CTX);
+  assert.ok(res.ok, res.errors.join('; '));
+});
+
+test('schema: auth oauth/provider-defined + scopes accepted', () => {
+  const a = { ...VALID, auth: { method: 'provider-defined', scopes: ['files.read'] } };
+  assert.ok(validateRegistryExtension(a, RICH_CTX).ok);
+  const b = { ...VALID, auth: { method: 'oauth', scopes: 'not-array' } };
+  assert.equal(validateRegistryExtension(b, RICH_CTX).ok, false);
 });
 
 /* ── 5. skill parsing ── */

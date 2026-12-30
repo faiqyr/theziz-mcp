@@ -1,10 +1,23 @@
 # Theziz Extension Registry
 
 `theziz-mcp` is the **Git single source of truth** for the Theziz extension
-catalog (plugins, connectors, skills). GitHub stores metadata; GitHub
-Releases store binaries; `theziz-startup` mirrors everything into its
-Supabase registry DB and serves the public/desktop API; `theziz-desktop`
-consumes that API.
+catalog (plugins, connectors, skills). **There is no Supabase (or any other)
+database in this architecture** — GitHub is the only source of truth and
+GitHub Releases the only binary distribution channel:
+
+```
+this repo (registry/**, skills/**, packages/**)
+   │  push to default branch
+   ▼
+startup-theziz  (formerly referenced as "theziz-startup")
+   │  reads raw files / GitHub API, caches + ETag revalidation,
+   │  serves the public registry API to theziz-desktop
+   ▼
+theziz-desktop  (consumes https://theziz.my.id — never talks to GitHub directly)
+```
+
+Naming note: older docs/comments may say `theziz-startup`; the current
+service is **`startup-theziz`** — same component, renamed.
 
 ```
 registry/extensions/<id>.json   per-extension catalog manifest (metadata SoT)
@@ -52,8 +65,10 @@ The registry mirrors **only real implementations** — no seed placeholders:
 exactly like the consumer `RegistryCatalogItem` contract
 (`kind`, `id`, `slug`, `name`, `description`, `iconUrl`, `category`,
 `trustTier`, `author`, `sourceType`, `sourceRepo`, `latestVersion`,
-`releaseDate`, `distributionPolicy`, `extensionType`, `componentId`,
-`commandSlug`).
+`releaseDate`, `distributionPolicy`, `distributionMode`, `extensionType`,
+`componentId`, `commandSlug`) plus optional marketplace/bundle fields
+(`tagline`, `longDescription`, `categories`, `links`, `security`,
+`compatibility`, `connection`, `auth`, …) when the manifest declares them.
 
 Fetch without credentials:
 
@@ -61,10 +76,11 @@ Fetch without credentials:
 https://raw.githubusercontent.com/faiqyr/theziz-mcp/<default-branch>/registry/index.json
 ```
 
-Raw URLs support ETag revalidation. `theziz-startup` should mirror this
-file (or the per-extension manifests) into its DB via the existing GitHub
-Sync; `theziz-desktop` keeps consuming `https://theziz.my.id` — it never
-talks to GitHub directly.
+Raw URLs support ETag revalidation. `startup-theziz` caches this file (and
+the per-extension manifests) behind its public API — it is a **cache/ETag
+layer, not a database of record**; GitHub remains authoritative and a sync
+is always a re-read of this repo. `theziz-desktop` keeps consuming
+`https://theziz.my.id` — it never talks to GitHub directly.
 
 ## Extension manifest (`registry/extensions/<id>.json`)
 
@@ -88,6 +104,67 @@ Required: `id`, `kind` (`plugin`|`skill`), `slug`, `name`, `status`.
   OTA entries — their integrity lives in the signed release manifest.
 - `permissions`, `capabilities`, `dependencies`, `tags`, `homepageUrl`,
   `publishedAt`, `updatedAt` — all optional, informational.
+
+### `distributionMode` (optional, additive)
+
+Explicit distribution channel for the entry. When omitted the generator
+derives it deterministically (`deriveDistributionMode` in
+`scripts/registry-core.mjs`) and emits the result into `index.json`:
+
+| Manifest shape | Derived `distributionMode` |
+|---|---|
+| `kind: "skill"` (with or without extension manifest) | `skill-package` |
+| `componentId` bound to `packages/*/component.json` | `ota-component` |
+| `extensionType: "builtin"` or `sourceType: "builtin"` | `builtin` |
+| `extensionType: "remote-mcp"` or `connection.mode: "remote-mcp"` | `remote-mcp` |
+| `package{...}` block present | `github-package` |
+| anything else | field omitted — set it explicitly |
+
+An explicit `distributionMode` always wins over derivation. The five modes:
+`builtin` (ships inside the app), `ota-component` (signed ZIP via GitHub
+Release + `manifest.json`), `github-package` (standalone tarball/zip on a
+GitHub Release, `package{}` block), `remote-mcp` (hosted MCP endpoint,
+`connection{}`), `skill-package` (`skills/<slug>/SKILL.md`).
+
+### Connector metadata (`connection`, `auth`)
+
+```json
+"connection": { "mode": "remote-mcp", "transport": "streamable-http",
+                "endpoint": "https://mcp.example.com/rpc", "interactive": true },
+"auth": { "method": "oauth", "scopes": ["read"], "docsUrl": "https://…" }
+```
+
+- `connection.mode`: `remote-mcp` | `local-mcp` | `api`.
+- `endpoint` must be a valid `https://` URL for `remote-mcp`/`api`
+  (required there). `http://` and localhost/private IPs are rejected unless
+  `connection.dev: true` is set explicitly for development.
+- `auth.method`: `oauth2|oauth|api-key|bearer|bot-token|local|
+  connection-string|self-hosted|user-supplied|provider-defined|builtin|none`.
+  `auth.scopes` lists required OAuth-style scopes. **Never** store tokens or
+  user credentials — public contract only.
+
+### Plugin bundles (Claude-style)
+
+A `kind: "plugin"` manifest may bundle several deliverables:
+
+- `hasConnector: true` + `connection{}` — ships an MCP/connector.
+- `hasSkills: true` + `skillPaths: ["skills/<slug>", …]` — bundles existing
+  `skills/` packages. Every path must match `skills/<slug>[/sub/path]`,
+  exist in the repo, and be traversal-free (`..`, absolute paths rejected).
+- `components: ["<registry-id>", …]` — references other catalog entries
+  bundled under this plugin (must resolve, no self-reference).
+
+### Marketplace metadata (all optional)
+
+`tagline`, `longDescription`, `notice`, `categories` (multi-tag slugs —
+each must exist in `categories.json`), `workflowTags`, `tryPrompts`,
+`showcase: [{caption, imageUrl}]` (https only), `relatedIds` (must resolve
+to real registry ids, no self-reference), `featuredRank`,
+`links: {website, docs, support, privacyPolicy}` (http/https only —
+`javascript:`/`data:` rejected), `security: {egressDomains, scanStatus}`,
+`compatibility: {minDesktopVersion, platforms, arch, apiVersion}`,
+`license`, `listedAt`. All are passed through verbatim into
+`registry/index.json` items when present.
 
 Validate locally: `npm run validate:registry` (also runs in CI via
 `.github/workflows/validate-registry.yml` on any registry-touching change).
@@ -138,17 +215,23 @@ an asset that does not exist yet.
 
 ## Admin integration contract (startup-theziz)
 
-- **Read**: GitHub Contents/ Git Trees API on `registry/extensions/`,
+- **Read**: GitHub Contents / Git Trees API on `registry/extensions/`,
   `registry/categories.json`, `registry/index.json`, `skills/`,
   `packages/*/component.json`; Releases API for `manifest.json`/`.sig`
   and assets. All reads already allowlisted in `githubSync.ts`.
 - **Write** (backend only, `GITHUB_TOKEN` server-side): Contents API
   PUT/DELETE on `registry/extensions/<id>.json` for create/update/
   unpublish/archive; commits trigger `validate-registry.yml`.
-- Map `status` → DB `status`: `published`→`published`,
+- **No Supabase**: `startup-theziz` is a cache/ETag layer over this repo —
+  there is no `plugins` table to sync into. Catalog state is derived from
+  the committed manifests on every sync; `status`/`distributionPolicy`
+  filtering happens at serve time.
+- Map `status` → served status: `published`→`published`,
   `unpublished`→`unpublished`, `archived`→`archived`, `draft`→`draft`.
-- `distributionPolicy` maps 1:1. `hidden` items stay in DB but are
-  filtered from the public catalog API.
+- `distributionPolicy` maps 1:1. `hidden` items stay in the served catalog
+  payload but are filtered from the public listing.
+- Serve `distributionMode` verbatim from `index.json` (already resolved
+  by the generator — do not re-derive).
 
 ## Desktop integration contract (theziz-desktop)
 

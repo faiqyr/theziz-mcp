@@ -128,6 +128,38 @@ function categoryFor(manifest, categories) {
 }
 
 /**
+ * Resolve the effective distributionMode for an extension manifest.
+ * Explicit `distributionMode` wins; otherwise derive from the existing
+ * contract fields (documented in docs/REGISTRY.md):
+ *   kind=skill                        -> skill-package
+ *   componentId bound to packages/    -> ota-component
+ *   extensionType=builtin             -> builtin
+ *   extensionType/connection remote-mcp -> remote-mcp
+ *   package{} block                   -> github-package
+ * Returns undefined when underdetermined (field omitted from index).
+ */
+export function deriveDistributionMode(data, componentIds = new Set()) {
+  if (typeof data.distributionMode === "string") return data.distributionMode;
+  if (data.kind === "skill") return "skill-package";
+  if (data.componentId && componentIds.has(data.componentId)) return "ota-component";
+  if (data.extensionType === "remote-mcp" || data.connection?.mode === "remote-mcp") {
+    return "remote-mcp";
+  }
+  if (data.extensionType === "builtin" || data.sourceType === "builtin") return "builtin";
+  if (data.package) return "github-package";
+  return undefined;
+}
+
+/** Optional catalog fields copied verbatim from manifest -> index item. */
+const PASSTHROUGH_FIELDS = [
+  "tagline", "longDescription", "notice", "categories", "workflowTags",
+  "tryPrompts", "showcase", "relatedIds", "featuredRank", "links",
+  "security", "compatibility", "license", "listedAt",
+  "hasConnector", "hasSkills", "skillPaths", "components",
+  "connection", "auth", "minDesktopVersion", "supportedPlatforms",
+];
+
+/**
  * Build the public registry index.
  * Returns { index, report } — report lists skipped/invalid sources for
  * diagnostics (never silently dropped without a trace).
@@ -140,7 +172,13 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
 
   const componentIds = new Set(components.keys());
   const skillSlugs = new Set(skills.keys());
-  const ctx = { componentIds, categorySlugs: new Set(categories.keys()), skillSlugs };
+  // Registry-wide id space for relatedIds/components cross-references:
+  // extension ids + skills/ slugs (both are public catalog ids).
+  const registryIds = new Set([
+    ...extensions.map((m) => m.data?.id).filter(Boolean),
+    ...skillSlugs,
+  ]);
+  const ctx = { componentIds, categorySlugs: new Set(categories.keys()), skillSlugs, registryIds };
 
   const items = [];
   const report = { extensions: [], skills: [], warnings: [] };
@@ -213,6 +251,15 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
     if (data.package) item.package = data.package;
     if (data.publishedAt) item.publishedAt = data.publishedAt;
 
+    // Effective distribution mode (explicit or derived — see deriveDistributionMode).
+    const mode = deriveDistributionMode(data, componentIds);
+    if (mode) item.distributionMode = mode;
+
+    // Marketplace / bundle / connector optional metadata (validated upstream).
+    for (const f of PASSTHROUGH_FIELDS) {
+      if (data[f] !== undefined) item[f] = data[f];
+    }
+
     items.push(item);
     report.extensions[report.extensions.length - 1].published = true;
   }
@@ -242,6 +289,7 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
       latestVersion: version,
       releaseDate: null,
       distributionPolicy: "available",
+      distributionMode: "skill-package",
       commandSlug: typeof fm.commandSlug === "string" ? fm.commandSlug : slug,
     });
     report.skills.push({ slug, version, ok: true });
