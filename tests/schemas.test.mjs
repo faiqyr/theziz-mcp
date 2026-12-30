@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   validateComponentJson,
   validateReleaseManifest,
-} from "../shared/schemas/validate.mjs";
+} from "../schemas/validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -26,7 +26,7 @@ test("validateComponentJson accepts a valid component.json", () => {
 
 test("validateComponentJson rejects missing fields and bad values", () => {
   for (const bad of [
-    { ...validComponent, id: "Word" },
+    { ...validComponent, id: "office-word" },
     { ...validComponent, version: "1.2" },
     { ...validComponent, apiVersion: 2 },
     { ...validComponent, entry: "../evil.cjs" },
@@ -40,9 +40,9 @@ test("validateComponentJson rejects missing fields and bad values", () => {
 });
 
 test("shipped component.json files validate", () => {
-  for (const pkg of ["word", "excel", "powerpoint"]) {
+  for (const pkg of ["office-word", "office-excel", "office-powerpoint"]) {
     const data = JSON.parse(
-      readFileSync(join(ROOT, "packages", pkg, "component.json"), "utf8")
+      readFileSync(join(ROOT, "internal_plugins", pkg, "component.json"), "utf8")
     );
     const res = validateComponentJson(data);
     assert.equal(res.ok, true, `${pkg}: ${res.errors.join("; ")}`);

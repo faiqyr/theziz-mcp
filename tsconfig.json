@@ -1,4 +1,4 @@
-{
+﻿{
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -11,8 +11,8 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": [
-    "shared/**/*.ts",
-    "packages/**/*.ts",
+    "schemas/**/*.ts",
+    "internal_plugins/**/*.ts",
     "scripts/**/*.mjs"
   ]
 }

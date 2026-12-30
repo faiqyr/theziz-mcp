@@ -36,6 +36,84 @@ const AUTH_METHODS = new Set([
 const PACKAGE_FORMATS = new Set(["zip", "tar.gz", "tgz", "skill-dir"]);
 const LINK_KEYS = ["website", "docs", "support", "privacyPolicy"];
 
+/* ── Plugin ecosystem contract (additive, backward-compatible) ── */
+export const OWNERSHIP_TYPES = new Set(["internal", "external"]);
+export const INSTALL_POLICIES = new Set(["bundled", "optional"]);
+export const LIFECYCLE_STATUSES = [
+  "draft", "submitted", "in_review", "approved", "published",
+  "suspended", "revoked", "deprecated",
+];
+const LIFECYCLE_STATUS_SET = new Set(LIFECYCLE_STATUSES);
+export const EXTERNAL_RUNTIME_TYPES = new Set(["skill", "remote-mcp-https", "local-component"]);
+export const REVOCATION_SEVERITIES = new Set(["critical", "security", "policy"]);
+
+/**
+ * Allowed lifecycle transitions (per version). `revoked` is terminal.
+ * See docs/REGISTRY.md "Lifecycle state machine".
+ */
+const LIFECYCLE_TRANSITIONS = {
+  draft: ["submitted"],
+  submitted: ["in_review"],
+  in_review: ["approved", "draft"],
+  approved: ["published"],
+  published: ["suspended", "revoked", "deprecated"],
+  suspended: ["in_review", "revoked"],
+  revoked: [],
+  deprecated: ["revoked"],
+};
+
+export function canTransitionLifecycle(from, to) {
+  return LIFECYCLE_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+/** Map a lifecycle status onto the legacy catalog `status` field. */
+export function lifecycleToLegacyStatus(lifecycle) {
+  switch (lifecycle) {
+    case "published":
+    case "deprecated":
+      return "published";
+    case "draft":
+    case "submitted":
+    case "in_review":
+    case "approved":
+      return "draft";
+    case "suspended":
+    case "revoked":
+      return "unpublished";
+    default:
+      return undefined;
+  }
+}
+
+/** SPDX-ish license id; rejects licenses that forbid ZIP redistribution. */
+const LICENSE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9.+()_-]{0,99}$/;
+const NON_REDISTRIBUTABLE_RE =
+  /(all[-\s]?rights[-\s]?reserved|proprietary|unlicensed|non[-\s]?commercial|^cc-by-nc|licenseref)/i;
+
+/**
+ * Normalize one dependency entry to { id, range?, optional? }.
+ * Accepts legacy forms: "id", "id", {id}, {id, version|range, optional}
+ * and the extended "id@^1.0.0" semver-range string form.
+ * Returns null for invalid entries.
+ */
+export function normalizeDependency(d) {
+  if (typeof d === "string" && d.length > 0) {
+    const at = d.lastIndexOf("@");
+    if (at > 0) {
+      return { id: d.slice(0, at), range: d.slice(at + 1) };
+    }
+    return { id: d };
+  }
+  if (isPlainObject(d) && typeof d.id === "string" && d.id.length > 0) {
+    const out = { id: d.id };
+    const range = typeof d.range === "string" ? d.range : d.version;
+    if (typeof range === "string" && range.length > 0) out.range = range;
+    if (d.optional === true) out.optional = true;
+    return out;
+  }
+  return null;
+}
+
 function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -61,6 +139,20 @@ export function validateComponentJson(data) {
   reqString(data, "platform", errors);
   reqString(data, "architecture", errors);
   reqString(data, "entry", errors, { pattern: /^[A-Za-z0-9._-]+$/ });
+
+  // MCP tool metadata: names must fit the 64-char tool-name budget.
+  if (data.tools !== undefined) {
+    if (!Array.isArray(data.tools)) {
+      errors.push("tools: must be an array");
+    } else {
+      data.tools.forEach((t, i) => {
+        const name = t?.function?.name ?? t?.name;
+        if (typeof name === "string" && name.length > 64) {
+          errors.push(`tools[${i}]: tool name exceeds 64 characters`);
+        }
+      });
+    }
+  }
 
   return { ok: errors.length === 0, errors };
 }
@@ -259,6 +351,52 @@ function checkShowcase(showcase, errors) {
   });
 }
 
+/** Validate `toolHints` — MCP tool metadata hints (name/title/annotations). */
+function checkToolHints(toolHints, errors) {
+  if (!Array.isArray(toolHints)) { errors.push("toolHints: must be an array"); return; }
+  toolHints.forEach((t, i) => {
+    const at = `toolHints[${i}]`;
+    if (!isPlainObject(t)) { errors.push(`${at}: must be an object`); return; }
+    if (typeof t.name !== "string" || t.name.length === 0 || t.name.length > 64) {
+      errors.push(`${at}.name: required, 1-64 characters`);
+    }
+    if (typeof t.title !== "string" || t.title.trim().length === 0) {
+      errors.push(`${at}.title: required non-empty string`);
+    }
+    const hasHint = typeof t.readOnlyHint === "boolean" || typeof t.destructiveHint === "boolean";
+    if (!hasHint) {
+      errors.push(`${at}: readOnlyHint or destructiveHint boolean required`);
+    }
+  });
+}
+
+/** Validate `statusHistory` audit entries and their transitions. */
+function checkStatusHistory(history, errors) {
+  if (!Array.isArray(history)) { errors.push("statusHistory: must be an array"); return; }
+  let prev = null;
+  history.forEach((h, i) => {
+    const at = `statusHistory[${i}]`;
+    if (!isPlainObject(h)) { errors.push(`${at}: must be an object`); return; }
+    if (typeof h.status !== "string" || !LIFECYCLE_STATUS_SET.has(h.status)) {
+      errors.push(`${at}.status: must be a lifecycle status (${LIFECYCLE_STATUSES.join("|")})`);
+      return;
+    }
+    if (typeof h.actor !== "string" || h.actor.trim().length === 0) {
+      errors.push(`${at}.actor: required non-empty string`);
+    }
+    if (typeof h.at !== "string" || Number.isNaN(Date.parse(h.at))) {
+      errors.push(`${at}.at: must be an ISO-8601 timestamp`);
+    }
+    if (typeof h.reason !== "string" || h.reason.trim().length === 0) {
+      errors.push(`${at}.reason: required non-empty string`);
+    }
+    if (prev && !canTransitionLifecycle(prev, h.status)) {
+      errors.push(`${at}.status: illegal transition ${prev} -> ${h.status}`);
+    }
+    prev = h.status;
+  });
+}
+
 /**
  * Validate one registry/extensions/<id>.json manifest.
  * `ctx` supplies cross-reference data resolved by the caller:
@@ -288,7 +426,14 @@ export function validateRegistryExtension(data, ctx = {}) {
       checkPublicUrl(data.iconUrl, "iconUrl", errors);
     }
   }
-  optString(data, "author", errors);
+  if (data.author !== undefined && data.author !== null) {
+    const a = data.author;
+    const okAuthor = typeof a === "string"
+      ? a.trim().length > 0
+      : a && typeof a === "object" && !Array.isArray(a) &&
+        typeof a.name === "string" && a.name.trim().length > 0;
+    if (!okAuthor) errors.push("author: must be a non-empty string or { name: string }");
+  }
   optString(data, "homepageUrl", errors);
   if (data.homepageUrl) checkPublicUrl(data.homepageUrl, "homepageUrl", errors);
   optString(data, "category", errors);
@@ -351,8 +496,13 @@ export function validateRegistryExtension(data, ctx = {}) {
       push("dependencies: must be an array");
     } else {
       data.dependencies.forEach((d, i) => {
-        if (!isPlainObject(d) || typeof d.id !== "string" || d.id.length === 0) {
-          push(`dependencies[${i}]: must be an object with a non-empty id`);
+        const norm = normalizeDependency(d);
+        if (!norm || !REGISTRY_ID_RE.test(norm.id)) {
+          push(`dependencies[${i}]: must be a registry id string, "id@range", or {id, range?, optional?}`);
+        } else if (norm.id === data.id) {
+          push(`dependencies[${i}]: must not reference the entry itself`);
+        } else if (norm.range !== undefined && typeof norm.range !== "string") {
+          push(`dependencies[${i}].range: must be a string`);
         }
       });
     }
@@ -426,14 +576,26 @@ export function validateRegistryExtension(data, ctx = {}) {
     push("hasSkills: must be a boolean");
   }
   if (data.components !== undefined) {
-    if (!Array.isArray(data.components) ||
-        data.components.some((s) => typeof s !== "string" || !REGISTRY_ID_RE.test(s))) {
-      push("components: must be an array of registry ids");
-    } else if (ctx.registryIds) {
-      for (const cid of data.components) {
-        if (!ctx.registryIds.has(cid)) push(`components: "${cid}" has no registry/extensions manifest`);
-        if (cid === data.id) push("components: must not reference the plugin itself");
+    const isIdArray = Array.isArray(data.components);
+    const isFlagObject = data.components && typeof data.components === "object" && !Array.isArray(data.components);
+    if (isIdArray) {
+      if (data.components.some((s) => typeof s !== "string" || !REGISTRY_ID_RE.test(s))) {
+        push("components: must be an array of registry ids");
+      } else if (ctx.registryIds) {
+        for (const cid of data.components) {
+          if (!ctx.registryIds.has(cid)) push(`components: "${cid}" has no registry/extensions manifest`);
+          if (cid === data.id) push("components: must not reference the plugin itself");
+        }
       }
+    } else if (isFlagObject) {
+      // plugin.json form: { hasSkills, hasConnectors, hasLocalRuntime } booleans
+      for (const k of ["hasSkills", "hasConnectors", "hasLocalRuntime"]) {
+        if (data.components[k] !== undefined && typeof data.components[k] !== "boolean") {
+          push(`components.${k}: must be a boolean`);
+        }
+      }
+    } else {
+      push("components: must be an array of registry ids or a {hasSkills,hasConnectors,hasLocalRuntime} object");
     }
   }
   if (data.skillPaths !== undefined) {
@@ -499,6 +661,95 @@ export function validateRegistryExtension(data, ctx = {}) {
       push("listedAt: must be an ISO-8601 date-time string or null");
     }
   }
+
+  // ── Ecosystem contract: ownership / installPolicy / lifecycle ──
+  if (data.ownership !== undefined && !OWNERSHIP_TYPES.has(data.ownership)) {
+    push(`ownership: must be one of ${[...OWNERSHIP_TYPES].join(", ")}`);
+  }
+  if (data.installPolicy !== undefined && !INSTALL_POLICIES.has(data.installPolicy)) {
+    push(`installPolicy: must be one of ${[...INSTALL_POLICIES].join(", ")}`);
+  }
+  if (data.lifecycleStatus !== undefined) {
+    if (!LIFECYCLE_STATUS_SET.has(data.lifecycleStatus)) {
+      push(`lifecycleStatus: must be one of ${LIFECYCLE_STATUSES.join(", ")}`);
+    } else {
+      // Legacy `status` must stay in sync with the lifecycle mapping.
+      const expected = lifecycleToLegacyStatus(data.lifecycleStatus);
+      if (data.status !== undefined && data.status !== expected) {
+        push(`status: "${data.status}" inconsistent with lifecycleStatus "${data.lifecycleStatus}" (expected "${expected}")`);
+      }
+      if (data.lifecycleStatus === "deprecated" &&
+          (typeof data.supersededBy !== "string" || data.supersededBy.trim().length === 0)) {
+        push("supersededBy: required non-empty string when lifecycleStatus is deprecated");
+      }
+      if (data.lifecycleStatus === "revoked" && data.revocation === undefined) {
+        push("revocation: required when lifecycleStatus is revoked");
+      }
+    }
+  }
+  optString(data, "supersededBy", errors);
+
+  if (data.license !== undefined) {
+    if (typeof data.license !== "string" || !LICENSE_ID_RE.test(data.license)) {
+      push("license: must be an SPDX license id (e.g. MIT, Apache-2.0)");
+    } else if (NON_REDISTRIBUTABLE_RE.test(data.license)) {
+      push(`license: "${data.license}" does not permit redistribution — submission rejected`);
+    }
+  }
+  // External submissions MUST carry a redistributable license.
+  if (data.ownership === "external") {
+    if (typeof data.license !== "string" || data.license.length === 0) {
+      push("license: required when ownership is external");
+    }
+    // External runtimes: skills and remote HTTPS MCP only — never local
+    // executables or stdio MCP servers.
+    const runtime = data.externalRuntimeType ??
+      (data.kind === "skill" ? "skill"
+        : (data.extensionType === "remote-mcp" || data.connection?.mode === "remote-mcp")
+          ? "remote-mcp-https"
+          : (data.componentId || data.package ? "local-component" : undefined));
+    if (runtime === "local-component") {
+      push("externalRuntimeType: local executables/stdio MCP are forbidden for external submissions");
+    } else if (runtime === "remote-mcp-https") {
+      const ep = data.connection?.endpoint;
+      const u = typeof ep === "string" ? parseUrl(ep) : null;
+      if (!u || u.protocol !== "https:" || isLocalOrPrivateHost(u.hostname)) {
+        push("connection.endpoint: external remote-mcp-https requires a public https:// endpoint");
+      }
+    } else if (runtime === undefined) {
+      push("externalRuntimeType: required (or inferable) for external submissions");
+    }
+  }
+  if (data.externalRuntimeType !== undefined && !EXTERNAL_RUNTIME_TYPES.has(data.externalRuntimeType)) {
+    push(`externalRuntimeType: must be one of ${[...EXTERNAL_RUNTIME_TYPES].join(", ")}`);
+  }
+
+  if (data.revocation !== undefined) {
+    const r = data.revocation;
+    if (!isPlainObject(r)) {
+      push("revocation: must be an object");
+    } else {
+      if (typeof r.reason !== "string" || r.reason.trim().length === 0) {
+        push("revocation.reason: required non-empty string");
+      }
+      if (!REVOCATION_SEVERITIES.has(r.severity)) {
+        push(`revocation.severity: must be one of ${[...REVOCATION_SEVERITIES].join(", ")}`);
+      }
+      if (typeof r.revokedAt !== "string" || Number.isNaN(Date.parse(r.revokedAt))) {
+        push("revocation.revokedAt: must be an ISO-8601 timestamp");
+      }
+    }
+  }
+
+  if (data.statusHistory !== undefined) checkStatusHistory(data.statusHistory, errors);
+  if (data.statusHistory !== undefined && Array.isArray(data.statusHistory) &&
+      data.lifecycleStatus !== undefined && data.statusHistory.length > 0) {
+    const last = data.statusHistory[data.statusHistory.length - 1];
+    if (isPlainObject(last) && last.status !== data.lifecycleStatus) {
+      push(`statusHistory: last entry status "${last.status}" does not match lifecycleStatus "${data.lifecycleStatus}"`);
+    }
+  }
+  if (data.toolHints !== undefined) checkToolHints(data.toolHints, errors);
 
   if (data.package !== undefined) {
     const p = data.package;
@@ -587,6 +838,39 @@ export function validateRegistryIndex(data) {
       data.categories.forEach((c, i) => {
         if (!isPlainObject(c) || typeof c.slug !== "string" || typeof c.name !== "string") {
           push(`categories[${i}]: must be {slug,name} objects`);
+        }
+      });
+    }
+  }
+
+  // ── Catalog-level release fields (additive) ──
+  if (data.sequence !== undefined &&
+      (!Number.isInteger(data.sequence) || data.sequence < 1)) {
+    push("sequence: must be an integer >= 1");
+  }
+  if (data.expiresAt !== undefined && data.expiresAt !== null) {
+    if (typeof data.expiresAt !== "string" || Number.isNaN(Date.parse(data.expiresAt))) {
+      push("expiresAt: must be an ISO-8601 timestamp or null");
+    }
+  }
+  if (data.keyId !== undefined && data.keyId !== null && typeof data.keyId !== "string") {
+    push("keyId: must be a string or null");
+  }
+  if (data.revoked !== undefined) {
+    if (!Array.isArray(data.revoked)) {
+      push("revoked: must be an array");
+    } else {
+      data.revoked.forEach((r, i) => {
+        const at = `revoked[${i}]`;
+        if (!isPlainObject(r)) { push(`${at}: must be an object`); return; }
+        if (typeof r.id !== "string" || r.id.length === 0) push(`${at}.id: required`);
+        if (r.reason !== undefined && typeof r.reason !== "string") push(`${at}.reason: must be a string`);
+        if (r.severity !== undefined && !REVOCATION_SEVERITIES.has(r.severity)) {
+          push(`${at}.severity: must be one of ${[...REVOCATION_SEVERITIES].join(", ")}`);
+        }
+        if (r.revokedAt !== undefined &&
+            (typeof r.revokedAt !== "string" || Number.isNaN(Date.parse(r.revokedAt)))) {
+          push(`${at}.revokedAt: must be an ISO-8601 timestamp`);
         }
       });
     }

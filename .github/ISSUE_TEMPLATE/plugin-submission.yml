@@ -1,0 +1,109 @@
+name: Plugin Submission (External)
+ description: Submit an external plugin for review — skills and remote HTTPS MCP connectors only.
+description: Submit an external plugin for review. Only `skill` packages and `remote-mcp-https` connectors are accepted; local executables and stdio MCP servers are rejected.
+title: "[plugin-submission] "
+labels: ["plugin-submission", "external"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for submitting a plugin to the TheZiz registry.
+
+        **Hard rules**
+        - External plugins may ONLY be `skill` packages (`SKILL.md`) or
+          `remote-mcp-https` connectors (public `https://` endpoint).
+          Local executables, stdio MCP servers, and `local-component`
+          runtimes are **rejected automatically**.
+        - The license MUST permit redistribution of the plugin package.
+          Non-redistributable licenses (proprietary, all-rights-reserved,
+          non-commercial, `LicenseRef-*`) are rejected.
+        - Endpoints must be public HTTPS — localhost/private IPs are only
+          allowed behind an explicit dev flag and never for production.
+  - type: input
+    id: repo-url
+    attributes:
+      label: Repository URL
+      description: Public GitHub repository containing the plugin source.
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: input
+    id: commit-sha
+    attributes:
+      label: Commit SHA (40-char)
+      description: Exact commit the submission was tested against.
+      placeholder: 0123456789abcdef0123456789abcdef01234567
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime-type
+    attributes:
+      label: Runtime type
+      options:
+        - skill (SKILL.md package)
+        - remote-mcp-https (hosted MCP over HTTPS)
+    validations:
+      required: true
+  - type: dropdown
+    id: license
+    attributes:
+      label: SPDX license
+      description: Must permit redistribution (e.g. MIT, Apache-2.0, BSD-3-Clause).
+      options:
+        - MIT
+        - Apache-2.0
+        - BSD-2-Clause
+        - BSD-3-Clause
+        - ISC
+        - MPL-2.0
+        - GPL-3.0-only
+        - Other / LicenseRef (justify in notes)
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Requested permissions / capabilities
+      description: One per line — e.g. `network:api.example.com`, `fs:read`, `office:documents`.
+      placeholder: |
+        network:api.example.com
+        documents:read
+    validations:
+      required: true
+  - type: input
+    id: privacy-url
+    attributes:
+      label: Privacy policy URL
+      placeholder: https://example.com/privacy
+    validations:
+      required: true
+  - type: input
+    id: docs-url
+    attributes:
+      label: Documentation URL
+      placeholder: https://example.com/docs
+    validations:
+      required: true
+  - type: textarea
+    id: usage-examples
+    attributes:
+      label: Three usage examples
+      description: Show three concrete ways an end user would use this plugin.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: ownership-proof
+    attributes:
+      label: Domain / endpoint ownership proof
+      description: How do you prove you own the endpoint or domain? (e.g. DNS TXT record, well-known file, org membership).
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes
+      description: Anything else reviewers should know (auth model, data handling, rate limits).

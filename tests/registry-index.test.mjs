@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,80 +8,91 @@ import {
   buildRegistryIndex,
   loadComponents,
   loadCategories,
-  loadExtensionManifests,
+  loadPluginManifests,
   loadSkills,
   parseSkillMarkdown,
-  EXTENSIONS_DIR,
 } from '../scripts/registry-core.mjs';
 import {
   validateRegistryExtension,
   validateRegistryIndex,
-} from '../shared/schemas/validate.mjs';
+} from '../schemas/validate.mjs';
 import { validateRegistry } from '../scripts/validate-registry.mjs';
-import { ensureExtensionManifests, stubForComponent } from '../scripts/sync-registry-index.mjs';
+import { ensurePluginManifests, stubForComponent } from '../scripts/sync-registry-index.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/* ── 1. repo state: real manifests all validate ── */
+/* â”€â”€ 1. repo state: real manifests all validate â”€â”€ */
 
-test('registry: extension manifests are exactly the real packages (1:1 parity)', () => {
+test('registry: every component.json has a plugin.json (1:1 parity)', () => {
   const components = loadComponents();
-  const manifests = loadExtensionManifests();
-  assert.equal(manifests.length, components.size, 'every packages/*/component.json needs exactly one manifest');
+  const manifests = loadPluginManifests();
   const componentIds = new Set(components.keys());
   const bound = new Set(manifests.map((m) => m.data.componentId).filter(Boolean));
-  assert.deepEqual([...bound].sort(), [...componentIds].sort());
+  for (const id of componentIds) {
+    assert.ok(bound.has(id), `missing plugin.json bound to componentId ${id}`);
+  }
+  assert.ok(manifests.length >= componentIds.size);
 });
 
-test('registry: every committed extension manifest validates', () => {
+test('registry: every committed plugin.json validates', () => {
   const components = loadComponents();
   const categories = loadCategories();
-  const skills = new Set(
-    fs.readdirSync(path.join(ROOT, 'skills'), { withFileTypes: true })
-      .filter((d) => d.isDirectory()).map((d) => d.name),
-  );
+  const skills = new Set(loadSkills().keys());
+  const manifests = loadPluginManifests();
   const ctx = {
     componentIds: new Set(components.keys()),
     categorySlugs: new Set(categories.keys()),
     skillSlugs: skills,
+    registryIds: new Set([...manifests.map((m) => m.data?.id ?? m.data?.legacyId).filter(Boolean), ...skills]),
   };
-  for (const { file, data } of loadExtensionManifests()) {
+  for (const { file, data } of manifests) {
     const check = validateRegistryExtension(data, ctx);
     assert.ok(check.ok, `${file}: ${check.errors.join('; ')}`);
   }
 });
 
-test('registry: office.* manifests bind to real component.json ids', () => {
+test('registry: office.* plugins bind to real component.json ids', () => {
   const components = loadComponents();
+  const manifests = loadPluginManifests();
   for (const id of ['office.word', 'office.excel', 'office.powerpoint']) {
     assert.ok(components.has(id), `missing component.json for ${id}`);
-    const file = path.join(EXTENSIONS_DIR, `${id}.json`);
-    const m = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.equal(m.componentId, id);
-    assert.equal(m.status, 'published');
-    assert.equal(m.distributionPolicy, 'available');
-    assert.equal(m.trustTier, 'verified');
+    const m = manifests.find((x) => x.data.componentId === id || x.data.id === id || x.data.legacyId === id);
+    assert.ok(m, `missing plugin.json for ${id}`);
+    assert.equal(m.data.componentId, id);
+    assert.ok(['draft', 'published', 'unpublished', 'archived'].includes(m.data.status), `${id} bad status`);
+    assert.equal(m.data.distributionPolicy, 'available');
+    assert.equal(m.data.trustTier, 'verified');
   }
 });
 
 test('registry: no placeholder seeds remain', () => {
-  const files = fs.readdirSync(EXTENSIONS_DIR).filter((f) => f.endsWith('.json'));
-  for (const gone of ['arxiv', 'zotero', 'github', 'canva', 'custom-remote-mcp', 'office.pdf', 'perplexity']) {
-    assert.ok(!files.includes(`${gone}.json`), `${gone}.json should have been removed`);
+  const ids = new Set(loadPluginManifests().map((m) => m.data?.id ?? m.data?.legacyId));
+  for (const gone of ['arxiv', 'zotero', 'github', 'canva', 'custom-remote-mcp', 'office.pdf', 'perplexity', 'deep-research', 'github-connector', 'research-assistant', 'figma-assistant']) {
+    assert.ok(!ids.has(gone), `${gone} should not exist`);
   }
 });
 
-/* ── 2. index generation ── */
+/* â”€â”€ 2. index generation â”€â”€ */
 
-test('index: contains exactly the real packages + real skills', () => {
+test('index: contains exactly the published packages + real skills', () => {
   const { index } = buildRegistryIndex();
   const ids = index.items.map((i) => i.id).sort();
   const components = loadComponents();
   const skills = loadSkills();
+  // Expected = published extension manifests + skills/ packages not already
+  // covered by a manifest. Publication state is admin-managed, so derive it.
+  const manifests = loadPluginManifests();
+  const extIds = new Set(manifests.map((m) => m.data?.id ?? m.data?.legacyId).filter(Boolean));
+  const publishedExt = manifests
+    .filter((m) => m.data?.status === 'published' && !m.data?.deletedAt)
+    .map((m) => m.data.id ?? m.data.legacyId);
+  const coveredSkills = extIds;
   const expected = [
-    ...[...components.keys()].sort(),
-    ...[...skills.keys()].sort(),
-  ];
+    ...publishedExt,
+    ...[...skills.keys()].filter((s) => !coveredSkills.has(s) && !extIds.has(s)),
+  ].sort();
+  // Every published componentId-bound manifest must appear; components whose
+  // manifest is unpublished are legitimately absent from the public index.
   assert.deepEqual(ids, expected);
 });
 
@@ -143,10 +154,10 @@ test('index: committed registry/index.json is fresh and parity-clean', () => {
   assert.ok(report.ok, [...report.errors, ...report.warnings].join('\n'));
 });
 
-/* ── 3. sync:registry ── */
+/* â”€â”€ 3. sync:registry â”€â”€ */
 
 test('sync: every component already registered (dry-run creates nothing)', () => {
-  const parity = ensureExtensionManifests({ dryRun: true });
+  const parity = ensurePluginManifests({ dryRun: true });
   assert.deepEqual(parity.created, []);
   assert.equal(parity.existing.length, parity.components);
   assert.deepEqual(parity.orphans, []);
@@ -167,7 +178,7 @@ test('sync: stubForComponent produces a valid published manifest', () => {
   assert.equal(stub.category, 'office');
 });
 
-/* ── 4. schema edge cases ── */
+/* â”€â”€ 4. schema edge cases â”€â”€ */
 
 const VALID = {
   id: 'test-ext', kind: 'plugin', slug: 'test-ext', name: 'Test',
@@ -228,7 +239,7 @@ test('schema: non-OTA package block validates format rules', () => {
   assert.equal(validateRegistryExtension(badUrl, ctx).ok, false);
 });
 
-/* ── 4b. distributionMode / connector / bundle / marketplace fields ── */
+/* â”€â”€ 4b. distributionMode / connector / bundle / marketplace fields â”€â”€ */
 
 const RICH_CTX = {
   componentIds: new Set(['office.word']),
@@ -359,10 +370,10 @@ test('schema: auth oauth/provider-defined + scopes accepted', () => {
   assert.equal(validateRegistryExtension(b, RICH_CTX).ok, false);
 });
 
-/* ── 5. skill parsing ── */
+/* â”€â”€ 5. skill parsing â”€â”€ */
 
 test('skills: SKILL.md frontmatter parses with required fields', () => {
-  const p = path.join(ROOT, 'skills', 'thesis-abstract-reviewer', 'SKILL.md');
+  const p = path.join(ROOT, 'internal_plugins', 'thesis-abstract-reviewer', 'skills', 'thesis-abstract-reviewer', 'SKILL.md');
   const { frontmatter } = parseSkillMarkdown(fs.readFileSync(p, 'utf8'));
   assert.equal(frontmatter.name, 'thesis-abstract-reviewer');
   assert.equal(frontmatter.commandSlug, 'thesis-abstract-reviewer');

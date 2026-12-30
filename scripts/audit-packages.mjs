@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * audit-packages.mjs
  *
@@ -27,7 +27,7 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import JSZip from "jszip";
-import { validateComponentJson, validateReleaseManifest } from "../shared/schemas/validate.mjs";
+import { validateComponentJson, validateReleaseManifest } from "../schemas/validate.mjs";
 import { zipFileName } from "./package-components.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -245,7 +245,7 @@ export async function auditZipFile(zipPath, { componentJson, manifestEntry } = {
 }
 
 function findPackageDir(componentId) {
-  const packagesDir = join(ROOT, "packages");
+  const packagesDir = join(ROOT, "internal_plugins");
   for (const d of readdirSync(packagesDir, { withFileTypes: true })) {
     if (!d.isDirectory()) continue;
     const cjPath = join(packagesDir, d.name, "component.json");
@@ -271,7 +271,7 @@ export async function auditPackages({ componentsDir, manifestPath } = {}) {
   const report = { errors: [], warnings: [], components: [] };
 
   if (!existsSync(mPath)) {
-    report.errors.push(`manifest not found: ${mPath} — run npm run manifest first`);
+    report.errors.push(`manifest not found: ${mPath} â€” run npm run manifest first`);
     return report;
   }
   const manifest = JSON.parse(readFileSync(mPath, "utf8"));
@@ -317,14 +317,14 @@ export async function auditPackages({ componentsDir, manifestPath } = {}) {
         comp.runtimeTools = runtimeNames;
         if (JSON.stringify(runtimeNames) !== JSON.stringify(expectedSorted)) {
           report.errors.push(
-            `${c.id}: tool parity mismatch — runtime=[${runtimeNames}] expected=[${expectedSorted}]`
+            `${c.id}: tool parity mismatch â€” runtime=[${runtimeNames}] expected=[${expectedSorted}]`
           );
         }
       } catch (err) {
         report.errors.push(`${c.id}: MCP stdio tools/list failed: ${err.message}`);
       }
     } else {
-      report.warnings.push(`${c.id}: no dist/mcp.cjs — runtime parity skipped`);
+      report.warnings.push(`${c.id}: no dist/mcp.cjs â€” runtime parity skipped`);
     }
     report.components.push(comp);
   }
@@ -355,7 +355,7 @@ if (isMain) {
         for (const e of report.errors) console.error(`[audit] FAIL ${e}`);
         process.exit(1);
       }
-      console.log(`[audit] OK — ${report.components.length} component(s) audited`);
+      console.log(`[audit] OK â€” ${report.components.length} component(s) audited`);
     })
     .catch((err) => {
       console.error(err);

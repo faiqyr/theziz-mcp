@@ -1,4 +1,4 @@
-import { test, before } from "node:test";
+﻿import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join, dirname } from "node:path";
@@ -10,7 +10,7 @@ import { assertOoxmlIntegrity, decodeBase64 } from "./helpers/oooxml-integrity.m
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const mod = require(join(ROOT, "packages", "powerpoint", "dist", "index.cjs"));
+const mod = require(join(ROOT, "internal_plugins", "office-powerpoint", "dist", "index.cjs"));
 const component = mod.createPowerPointComponent();
 
 async function call(name, args) {

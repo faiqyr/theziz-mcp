@@ -1,4 +1,4 @@
-import { test, before } from "node:test";
+﻿import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -13,7 +13,7 @@ let word;
 
 before(async () => {
   await buildComponents();
-  word = require(join(ROOT, "packages", "word", "dist", "index.cjs")).createWordComponent();
+  word = require(join(ROOT, "internal_plugins", "office-word", "dist", "index.cjs")).createWordComponent();
 });
 
 const call = (tool, args = {}) => word.invoke(tool, args);
@@ -74,7 +74,7 @@ test("create_docx + read_docx round-trip: blocks, lists, table, entities", async
   assert.ok(text.includes("Nama | Nilai") || text.includes("Nama"), "table header");
   assert.ok(text.includes("alpha"), "table cell");
   assert.ok(text.includes("Setelah page break."));
-  // Paragraphs must be separated — no glued text.
+  // Paragraphs must be separated â€” no glued text.
   assert.ok(text.includes("\n"), "expected newline-separated output");
 });
 

@@ -1,14 +1,14 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * audit-skills.mjs
  *
  * Static audit of the official `skills/` folder synced by theziz-startup's
- * GitHub Sync (`skills/<slug>/SKILL.md`). Pure file checks — no network,
+ * GitHub Sync (`skills/<slug>/SKILL.md`). Pure file checks â€” no network,
  * no execution of skill content.
  *
  * Per skill folder it validates:
  *   1. Slug safety: ^[a-z0-9][a-z0-9-]{0,63}$ (exact SKILL_DIR_RE used by
- *      githubSync.ts — underscores/dots/uppercase would be silently skipped)
+ *      githubSync.ts â€” underscores/dots/uppercase would be silently skipped)
  *      and not a reserved system name.
  *   2. SKILL.md exists, <= 512 KB (MAX_SKILL_MD_BYTES in githubSync.ts).
  *   3. YAML frontmatter block parses to a mapping and carries the required
@@ -139,13 +139,31 @@ export function auditSkillMarkdown(text, { slug } = {}) {
   return { errors, warnings, frontmatter: fm };
 }
 
-/** Audit every skills/<slug>/ folder. Returns { errors, warnings, skills }. */
+/** Audit every <scope>/<plugin>/skills/<slug>/ folder. Returns { errors, warnings, skills }. */
 export function auditSkills({ skillsDir } = {}) {
-  const sDir = skillsDir ?? join(ROOT, "skills");
+  if (!skillsDir) {
+    // Default: scan internal_plugins/*/skills and external_plugins/*/skills.
+    const merged = { errors: [], warnings: [], skills: [] };
+    for (const scope of ["internal_plugins", "external_plugins"]) {
+      const base = join(ROOT, scope);
+      if (!existsSync(base)) continue;
+      for (const d of readdirSync(base, { withFileTypes: true })) {
+        if (!d.isDirectory()) continue;
+        const sub = join(base, d.name, "skills");
+        if (!existsSync(sub)) continue;
+        const part = auditSkills({ skillsDir: sub });
+        merged.errors.push(...part.errors.map((e) => `${scope}/${d.name}: ${e}`));
+        merged.warnings.push(...part.warnings.map((w) => `${scope}/${d.name}: ${w}`));
+        merged.skills.push(...part.skills);
+      }
+    }
+    return merged;
+  }
+  const sDir = skillsDir;
   const report = { errors: [], warnings: [], skills: [] };
 
   if (!existsSync(sDir)) {
-    report.warnings.push(`skills dir not found: ${sDir} — nothing to audit`);
+    report.warnings.push(`skills dir not found: ${sDir} â€” nothing to audit`);
     return report;
   }
 
@@ -165,7 +183,7 @@ export function auditSkills({ skillsDir } = {}) {
     report.skills.push(comp);
 
     if (!SLUG_RE.test(slug)) {
-      report.errors.push(`skills/${slug}: invalid slug — must match ${SLUG_RE}`);
+      report.errors.push(`skills/${slug}: invalid slug â€” must match ${SLUG_RE}`);
       continue;
     }
     if (RESERVED_SLUGS.has(slug)) {
@@ -236,7 +254,7 @@ if (isMain) {
       for (const e of report.errors) console.error(`[audit:skills] FAIL ${e}`);
       process.exit(1);
     }
-    console.log(`[audit:skills] OK — ${report.skills.length} skill(s) audited`);
+    console.log(`[audit:skills] OK â€” ${report.skills.length} skill(s) audited`);
   } catch (err) {
     console.error(err);
     process.exit(1);

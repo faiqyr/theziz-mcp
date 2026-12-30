@@ -1,4 +1,4 @@
-name: test
+﻿name: test
 
 on:
   push:
@@ -45,5 +45,7 @@ jobs:
       - name: Audit skills
         run: npm run audit:skills
 
+      - name: Sync registry catalog
+        run: npm run sync:registry
       - name: Validate registry
         run: npm run validate:registry

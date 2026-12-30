@@ -1,17 +1,17 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * fetch-release-manifest.mjs
  *
  * Downloads manifest.json from the most recent GitHub Release that ships one,
  * so generate-manifest.mjs can preserve unchanged components (immutable
- * assetUrl/sha256/size) across releases — mirroring theziz-startup's
+ * assetUrl/sha256/size) across releases â€” mirroring theziz-startup's
  * cumulative catalog sync.
  *
  * Usage:
  *   node scripts/fetch-release-manifest.mjs --out=dist/manifest.json [--repo=owner/name]
  *
  * Requires `gh` CLI authenticated (GH_TOKEN env in CI). Exits 0 with
- * "no previous manifest" when no release carries the asset — a fresh
+ * "no previous manifest" when no release carries the asset â€” a fresh
  * catalog is a valid state, not an error.
  */
 import { execFileSync } from "node:child_process";
@@ -50,7 +50,7 @@ export function findLatestManifestRelease(repo = DEFAULT_REPO) {
 export function fetchPreviousManifest({ outPath, repo = DEFAULT_REPO } = {}) {
   const tag = findLatestManifestRelease(repo);
   if (!tag) {
-    console.log("[fetch-manifest] no previous release with manifest.json — starting fresh catalog");
+    console.log("[fetch-manifest] no previous release with manifest.json â€” starting fresh catalog");
     return null;
   }
   mkdirSync(dirname(outPath), { recursive: true });

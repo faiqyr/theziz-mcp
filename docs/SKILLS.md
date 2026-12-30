@@ -1,4 +1,4 @@
-# TheZiz Skills
+﻿# TheZiz Skills
 
 Official skill packages for Theziz Desktop, synced into the
 `startup-theziz` registry by the GitHub Sync job.
@@ -15,7 +15,7 @@ skills/
 
 ## Conventions
 
-- One skill per top-level directory: `skills/<slug>/SKILL.md`.
+- One skill per top-level directory: `<plugin>/skills/<slug>/SKILL.md`.
 - `<slug>` must match `^[a-z0-9][a-z0-9-]{0,63}$` — lowercase letters,
   digits, and hyphens only (no underscores, dots, or uppercase). This is
   the exact regex the startup GitHub Sync applies (`SKILL_DIR_RE`), so any
@@ -37,10 +37,10 @@ skills/
 
 ## Sync boundary
 
-`skills/` is consumed **only** by the `startup-theziz` GitHub Sync
-(`skills/<slug>/SKILL.md` -> served registry catalog via cache/ETag; there
+plugin skills/ is consumed **only** by the `startup-theziz` GitHub Sync
+(`<plugin>/skills/<slug>/SKILL.md` -> served registry catalog via cache/ETag; there
 is no Supabase DB in this architecture). It is
-completely separate from the Office OTA channel: `skills/` files are never
+completely separate from the Office OTA channel: plugin skills/ files are never
 included in `dist/components/*.zip`, never referenced by `manifest.json`,
 and never signed by `sign-manifest.mjs`. `component-updater.ts` in
 theziz-desktop is unaffected.
@@ -54,4 +54,4 @@ npm run audit:skills
 ```
 
 The audit (`scripts/audit-skills.mjs`) enforces the rules above for every
-`skills/<slug>/` folder and fails CI on violations.
+`<plugin>/skills/<slug>/` folder and fails CI on violations.

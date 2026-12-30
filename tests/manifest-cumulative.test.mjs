@@ -1,10 +1,10 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildManifestEntries,
   backfillEntryAliases,
 } from "../scripts/generate-manifest.mjs";
-import { validateReleaseManifest } from "../shared/schemas/validate.mjs";
+import { validateReleaseManifest } from "../schemas/validate.mjs";
 
 const TAG_A = "v1.0.4";
 const TAG_B = "v1.1.0";
