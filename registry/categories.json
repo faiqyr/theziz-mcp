@@ -1,7 +1,11 @@
 {
   "schemaVersion": 1,
   "categories": [
-    { "slug": "office", "name": "Office", "kind": "plugin", "description": "Document, spreadsheet, and presentation tools", "sortOrder": 10 },
-    { "slug": "academic-writing", "name": "Academic Writing", "kind": "skill", "description": "Thesis and paper workflow skills", "sortOrder": 10 }
+    { "slug": "office", "name": "Office & Dokumen", "kind": "plugin", "description": "Document, spreadsheet, and presentation tools", "sortOrder": 10 },
+    { "slug": "academic-writing", "name": "Penulisan Akademik", "kind": "skill", "description": "Thesis and paper workflow skills", "sortOrder": 20 },
+    { "slug": "research", "name": "Riset & Sitasi", "kind": "plugin", "description": "Literature search, citation, and research workflow connectors", "sortOrder": 30 },
+    { "slug": "data-code", "name": "Olah Data & Kode", "kind": "plugin", "description": "Data analysis, scripting, and developer tooling", "sortOrder": 40 },
+    { "slug": "design-media", "name": "Desain & Media", "kind": "plugin", "description": "Design, image, and media generation tools", "sortOrder": 50 },
+    { "slug": "productivity", "name": "Produktivitas", "kind": "plugin", "description": "General workflow and productivity plugins", "sortOrder": 60 }
   ]
 }

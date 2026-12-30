@@ -212,7 +212,11 @@ extension catalog consumed by the Web Admin and Theziz Desktop:
 - `skills/<slug>/SKILL.md` — skill packages, auto-included in the catalog.
 - `registry/index.json` — **generated** public catalog (`npm run
   registry:index`, committed). Contains only `status: "published"` items
-  in the exact `RegistryCatalogItem` shape the consumers already use.
+  in the exact `RegistryCatalogItem` shape the consumers already use,
+  plus a resolved `distributionMode` (`builtin` | `ota-component` |
+  `github-package` | `remote-mcp` | `skill-package`) and optional
+  connector/marketplace metadata (`connection`, `auth`, `links`,
+  `security`, `compatibility`, `skillPaths`, …).
 - `npm run validate:registry` — schema/cross-reference/freshness gate
   (CI: `validate-registry.yml`).
 

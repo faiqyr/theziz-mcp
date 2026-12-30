@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T04:53:49.264Z",
-  "registryVersion": "registry-2026-12-29",
+  "generatedAt": "2026-12-30T06:42:08.781Z",
+  "registryVersion": "registry-2026-12-30",
   "items": [
     {
       "kind": "plugin",
@@ -12,7 +12,7 @@
       "iconUrl": null,
       "category": {
         "slug": "office",
-        "name": "Office"
+        "name": "Office & Dokumen"
       },
       "trustTier": "verified",
       "author": "Theziz",
@@ -31,7 +31,12 @@
         "build_summary_sheet appends/replaces a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
         "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
       ],
-      "homepageUrl": "https://theziz.my.id"
+      "homepageUrl": "https://theziz.my.id",
+      "distributionMode": "ota-component",
+      "minDesktopVersion": "1.0.0",
+      "supportedPlatforms": [
+        "win32"
+      ]
     },
     {
       "kind": "plugin",
@@ -42,7 +47,7 @@
       "iconUrl": null,
       "category": {
         "slug": "office",
-        "name": "Office"
+        "name": "Office & Dokumen"
       },
       "trustTier": "verified",
       "author": "Theziz",
@@ -61,7 +66,12 @@
         "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
         "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
       ],
-      "homepageUrl": "https://theziz.my.id"
+      "homepageUrl": "https://theziz.my.id",
+      "distributionMode": "ota-component",
+      "minDesktopVersion": "1.0.0",
+      "supportedPlatforms": [
+        "win32"
+      ]
     },
     {
       "kind": "plugin",
@@ -72,7 +82,7 @@
       "iconUrl": null,
       "category": {
         "slug": "office",
-        "name": "Office"
+        "name": "Office & Dokumen"
       },
       "trustTier": "verified",
       "author": "Theziz",
@@ -90,7 +100,12 @@
         "export_formatted_thesis emits styles.xml + numbering.xml with academic defaults (Times New Roman 12pt, 1.5 spacing, A4, configurable margins).",
         "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
       ],
-      "homepageUrl": "https://theziz.my.id"
+      "homepageUrl": "https://theziz.my.id",
+      "distributionMode": "ota-component",
+      "minDesktopVersion": "1.0.0",
+      "supportedPlatforms": [
+        "win32"
+      ]
     },
     {
       "kind": "skill",
@@ -101,7 +116,7 @@
       "iconUrl": null,
       "category": {
         "slug": "academic-writing",
-        "name": "Academic Writing"
+        "name": "Penulisan Akademik"
       },
       "trustTier": "community",
       "author": "Theziz",
@@ -110,25 +125,58 @@
       "latestVersion": "1.0.0",
       "releaseDate": null,
       "distributionPolicy": "available",
+      "distributionMode": "skill-package",
       "commandSlug": "thesis-abstract-reviewer"
     }
   ],
   "categories": [
     {
-      "slug": "academic-writing",
-      "name": "Academic Writing",
-      "kind": "skill",
-      "description": "Thesis and paper workflow skills",
-      "icon": null,
-      "sortOrder": 10
-    },
-    {
       "slug": "office",
-      "name": "Office",
+      "name": "Office & Dokumen",
       "kind": "plugin",
       "description": "Document, spreadsheet, and presentation tools",
       "icon": null,
       "sortOrder": 10
+    },
+    {
+      "slug": "academic-writing",
+      "name": "Penulisan Akademik",
+      "kind": "skill",
+      "description": "Thesis and paper workflow skills",
+      "icon": null,
+      "sortOrder": 20
+    },
+    {
+      "slug": "research",
+      "name": "Riset & Sitasi",
+      "kind": "plugin",
+      "description": "Literature search, citation, and research workflow connectors",
+      "icon": null,
+      "sortOrder": 30
+    },
+    {
+      "slug": "data-code",
+      "name": "Olah Data & Kode",
+      "kind": "plugin",
+      "description": "Data analysis, scripting, and developer tooling",
+      "icon": null,
+      "sortOrder": 40
+    },
+    {
+      "slug": "design-media",
+      "name": "Desain & Media",
+      "kind": "plugin",
+      "description": "Design, image, and media generation tools",
+      "icon": null,
+      "sortOrder": 50
+    },
+    {
+      "slug": "productivity",
+      "name": "Produktivitas",
+      "kind": "plugin",
+      "description": "General workflow and productivity plugins",
+      "icon": null,
+      "sortOrder": 60
     }
   ]
 }

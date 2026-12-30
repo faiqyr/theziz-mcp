@@ -78,14 +78,99 @@
         }
       }
     },
+    "distributionMode": {
+      "type": "string",
+      "enum": ["builtin", "ota-component", "github-package", "remote-mcp", "skill-package"],
+      "description": "Optional explicit distribution mode. When omitted, derived from kind + extensionType + componentId (see docs/REGISTRY.md)."
+    },
+    "connection": {
+      "type": "object",
+      "description": "Connector transport metadata. Never store tokens/secrets.",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["remote-mcp", "local-mcp", "api"] },
+        "transport": { "type": "string" },
+        "endpoint": { "type": "string", "description": "https:// URL required for remote-mcp/api; localhost/private hosts only with dev=true" },
+        "interactive": { "type": "boolean" },
+        "dev": { "type": "boolean", "description": "Explicit opt-in allowing http://localhost/private endpoints for development" }
+      }
+    },
+    "hasConnector": { "type": "boolean", "description": "Plugin bundle flag: this plugin ships a connector." },
+    "hasSkills": { "type": "boolean", "description": "Plugin bundle flag: this plugin ships skills." },
+    "skillPaths": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^skills/[a-z0-9][a-z0-9-]{0,63}(/[A-Za-z0-9][A-Za-z0-9._-]*)*$" },
+      "description": "Repo-relative skills/ paths bundled by this plugin. Each must exist and be traversal-free."
+    },
+    "components": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Registry ids of bundled sub-components."
+    },
+    "tagline": { "type": "string" },
+    "longDescription": { "type": "string" },
+    "notice": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Multi-tag category slugs alongside the primary `category`."
+    },
+    "workflowTags": { "type": "array", "items": { "type": "string" } },
+    "tryPrompts": { "type": "array", "items": { "type": "string" } },
+    "showcase": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["imageUrl"],
+        "properties": {
+          "caption": { "type": "string" },
+          "imageUrl": { "type": "string", "description": "https:// only" }
+        }
+      }
+    },
+    "relatedIds": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Related registry ids — must resolve to real manifests or skills/."
+    },
+    "featuredRank": { "type": "integer", "minimum": 0 },
+    "links": {
+      "type": "object",
+      "properties": {
+        "website": { "type": "string" },
+        "docs": { "type": "string" },
+        "support": { "type": "string" },
+        "privacyPolicy": { "type": "string" }
+      },
+      "description": "Public http(s) links only — javascript:/data: forbidden."
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "egressDomains": { "type": "array", "items": { "type": "string" } },
+        "scanStatus": { "type": "string", "enum": ["unknown", "pending", "passed", "failed"] }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "minDesktopVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
+        "platforms": { "type": "array", "items": { "type": "string" } },
+        "arch": { "type": "array", "items": { "type": "string" } },
+        "apiVersion": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "license": { "type": "string" },
+    "listedAt": { "type": ["string", "null"], "format": "date-time" },
     "auth": {
       "type": "object",
       "description": "Public auth contract — NEVER store user credentials here.",
       "properties": {
         "method": {
           "type": "string",
-          "enum": ["oauth2", "api-key", "bearer", "bot-token", "local", "connection-string", "self-hosted", "user-supplied", "builtin", "none"]
+          "enum": ["oauth2", "oauth", "api-key", "bearer", "bot-token", "local", "connection-string", "self-hosted", "user-supplied", "provider-defined", "builtin", "none"]
         },
+        "scopes": { "type": "array", "items": { "type": "string" } },
         "docsUrl": { "type": ["string", "null"] }
       }
     },

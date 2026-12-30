@@ -23,7 +23,7 @@ import { pathToFileURL } from "node:url";
 import {
   buildRegistryIndex, loadComponents, loadCategories, loadExtensionManifests,
   loadSkills, REGISTRY_DIR, EXTENSIONS_DIR, CATEGORIES_PATH, INDEX_PATH,
-  SKILLS_DIR,
+  SKILLS_DIR, ROOT,
 } from "./registry-core.mjs";
 import { validateRegistryExtension, validateRegistryIndex } from "../shared/schemas/validate.mjs";
 import { auditSkills } from "./audit-skills.mjs";
@@ -45,7 +45,11 @@ export function validateRegistry({ skillsDir, extensionsDir } = {}) {
   const componentIds = new Set(components.keys());
   const skillSlugs = new Set(skills.keys());
   const categorySlugs = new Set(categories.keys());
-  const ctx = { componentIds, categorySlugs, skillSlugs };
+  const registryIds = new Set([
+    ...extensions.map((m) => m.data?.id).filter(Boolean),
+    ...skillSlugs,
+  ]);
+  const ctx = { componentIds, categorySlugs, skillSlugs, registryIds };
 
   // ── 1. extension manifests ──
   const seenIds = new Map(); // id -> file
@@ -69,6 +73,25 @@ export function validateRegistry({ skillsDir, extensionsDir } = {}) {
   for (const { file, data } of extensions) {
     if (typeof data?.category === "string" && data.category && !categorySlugs.has(data.category)) {
       errors.push(`registry/extensions/${file}: unknown category "${data.category}" (see registry/categories.json)`);
+    }
+    // skillPaths entries must point at real files/dirs inside the repo.
+    if (Array.isArray(data?.skillPaths)) {
+      for (const p of data.skillPaths) {
+        if (typeof p === "string" && p.startsWith("skills/") && !existsSync(join(ROOT, p))) {
+          errors.push(`registry/extensions/${file}: skillPaths "${p}" does not exist in the repo`);
+        }
+      }
+    }
+    // componentId-bound manifests must not carry a contradicting version —
+    // the bound packages/*/component.json is the version source of truth.
+    if (data?.componentId && typeof data.version === "string" && components.has(data.componentId)) {
+      const compVersion = components.get(data.componentId).version;
+      if (compVersion && data.version !== compVersion) {
+        errors.push(
+          `registry/extensions/${file}: version "${data.version}" contradicts ` +
+          `packages component.json "${compVersion}" for ${data.componentId} — remove the manifest version field`
+        );
+      }
     }
   }
 

@@ -1,7 +1,7 @@
 # TheZiz Skills
 
-Official skill packages for TheZiz Desktop, synced into the
-`theziz-startup` registry by the GitHub Sync job.
+Official skill packages for Theziz Desktop, synced into the
+`startup-theziz` registry by the GitHub Sync job.
 
 ## Layout
 
@@ -37,8 +37,9 @@ skills/
 
 ## Sync boundary
 
-`skills/` is consumed **only** by the `theziz-startup` GitHub Sync
-(`skills/<slug>/SKILL.md` -> `skills`/`skill_versions` tables). It is
+`skills/` is consumed **only** by the `startup-theziz` GitHub Sync
+(`skills/<slug>/SKILL.md` -> served registry catalog via cache/ETag; there
+is no Supabase DB in this architecture). It is
 completely separate from the Office OTA channel: `skills/` files are never
 included in `dist/components/*.zip`, never referenced by `manifest.json`,
 and never signed by `sign-manifest.mjs`. `component-updater.ts` in

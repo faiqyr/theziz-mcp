@@ -19,15 +19,22 @@ const PACKAGE_URL_RE =
 
 const REGISTRY_KINDS = new Set(["plugin", "skill"]);
 const EXTENSION_TYPES = new Set(["connector", "builtin", "plugin", "remote-mcp"]);
+const DISTRIBUTION_MODES = new Set([
+  "builtin", "ota-component", "github-package", "remote-mcp", "skill-package",
+]);
+const CONNECTION_MODES = new Set(["remote-mcp", "local-mcp", "api"]);
+const SCAN_STATUSES = new Set(["unknown", "pending", "passed", "failed"]);
 const STATUSES = new Set(["draft", "published", "unpublished", "archived"]);
 const POLICIES = new Set(["available", "required", "hidden"]);
 const TRUST_TIERS = new Set(["verified", "community"]);
 const SOURCE_TYPES = new Set(["builtin", "official", "community", "github", "user"]);
 const AUTH_METHODS = new Set([
-  "oauth2", "api-key", "bearer", "bot-token", "local",
-  "connection-string", "self-hosted", "user-supplied", "builtin", "none",
+  "oauth2", "oauth", "api-key", "bearer", "bot-token", "local",
+  "connection-string", "self-hosted", "user-supplied", "provider-defined",
+  "builtin", "none",
 ]);
 const PACKAGE_FORMATS = new Set(["zip", "tar.gz", "tgz", "skill-dir"]);
+const LINK_KEYS = ["website", "docs", "support", "privacyPolicy"];
 
 function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -130,6 +137,128 @@ function optStringArray(obj, key, errors) {
   }
 }
 
+/** Parse a URL string; returns URL or null. */
+function parseUrl(v) {
+  try { return new URL(v); } catch { return null; }
+}
+
+/** True for loopback / private / link-local / reserved hostnames. */
+function isLocalOrPrivateHost(hostname) {
+  const h = hostname.toLowerCase();
+  if (h === "localhost" || h === "::1" || h === "[::1]") return true;
+  if (h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    if (a >= 224) return true; // multicast/reserved
+  }
+  if (h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80")) return true;
+  return false;
+}
+
+/**
+ * Validate a user-facing URL field (links.*, iconUrl, showcase imageUrl).
+ * Requires http(s); rejects javascript:/data:/file: and other schemes.
+ */
+function checkPublicUrl(value, field, errors, { httpsOnly = false } = {}) {
+  const u = parseUrl(value);
+  if (!u) { errors.push(`${field}: not a valid URL`); return; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") {
+    errors.push(`${field}: scheme "${u.protocol}" forbidden — http(s) only`);
+    return;
+  }
+  if (httpsOnly && u.protocol !== "https:") {
+    errors.push(`${field}: must be https://`);
+  }
+}
+
+/** Validate connection.endpoint for remote-mcp/api/local-mcp modes. */
+function checkConnectionEndpoint(conn, errors) {
+  const ep = conn.endpoint;
+  if (ep === undefined || ep === null) return;
+  if (typeof ep !== "string" || !ep.trim()) {
+    errors.push("connection.endpoint: must be a non-empty string");
+    return;
+  }
+  const u = parseUrl(ep);
+  if (!u) { errors.push("connection.endpoint: not a valid URL"); return; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") {
+    errors.push(`connection.endpoint: scheme "${u.protocol}" forbidden — http(s) only`);
+    return;
+  }
+  const dev = conn.dev === true;
+  const local = isLocalOrPrivateHost(u.hostname);
+  if (u.protocol === "http:" && !(dev && local)) {
+    errors.push("connection.endpoint: http:// allowed only for local/private hosts in dev mode (connection.dev=true)");
+  }
+  if (local && !dev && conn.mode !== "local-mcp") {
+    errors.push("connection.endpoint: localhost/private addresses forbidden for remote-mcp/api (set connection.dev=true for explicit dev endpoints)");
+  }
+}
+
+/** A skillPaths entry: "skills/<slug>[/sub/path]" — repo-relative, traversal-free. */
+const SKILL_PATH_RE = /^skills\/[a-z0-9][a-z0-9-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
+
+/** Validate marketplace `links` object. */
+function checkLinks(links, errors) {
+  if (!isPlainObject(links)) { errors.push("links: must be an object"); return; }
+  for (const [k, v] of Object.entries(links)) {
+    if (!LINK_KEYS.includes(k)) { errors.push(`links.${k}: unknown link key`); continue; }
+    if (typeof v !== "string" || !v) { errors.push(`links.${k}: must be a non-empty string`); continue; }
+    checkPublicUrl(v, `links.${k}`, errors);
+  }
+}
+
+/** Validate marketplace `security` object. */
+function checkSecurity(security, errors) {
+  if (!isPlainObject(security)) { errors.push("security: must be an object"); return; }
+  if (security.egressDomains !== undefined) {
+    if (!Array.isArray(security.egressDomains) ||
+        security.egressDomains.some((d) => typeof d !== "string" || !/^[a-z0-9.*-]+(\.[a-z0-9.*-]+)+$/i.test(d))) {
+      errors.push("security.egressDomains: must be an array of domain strings");
+    }
+  }
+  if (security.scanStatus !== undefined && !SCAN_STATUSES.has(security.scanStatus)) {
+    errors.push(`security.scanStatus: must be one of ${[...SCAN_STATUSES].join(", ")}`);
+  }
+}
+
+/** Validate marketplace `compatibility` object. */
+function checkCompatibility(compat, errors) {
+  if (!isPlainObject(compat)) { errors.push("compatibility: must be an object"); return; }
+  if (compat.minDesktopVersion !== undefined &&
+      (typeof compat.minDesktopVersion !== "string" || !SEMVER_RE.test(compat.minDesktopVersion))) {
+    errors.push("compatibility.minDesktopVersion: invalid semver");
+  }
+  optStringArray(compat, "platforms", errors);
+  optStringArray(compat, "arch", errors);
+  if (compat.apiVersion !== undefined && (!Number.isInteger(compat.apiVersion) || compat.apiVersion < 1)) {
+    errors.push("compatibility.apiVersion: must be an integer >= 1");
+  }
+}
+
+/** Validate marketplace `showcase` array. */
+function checkShowcase(showcase, errors) {
+  if (!Array.isArray(showcase)) { errors.push("showcase: must be an array"); return; }
+  showcase.forEach((s, i) => {
+    const at = `showcase[${i}]`;
+    if (!isPlainObject(s)) { errors.push(`${at}: must be an object`); return; }
+    if (s.caption !== undefined && typeof s.caption !== "string") {
+      errors.push(`${at}.caption: must be a string`);
+    }
+    if (typeof s.imageUrl !== "string" || !s.imageUrl) {
+      errors.push(`${at}.imageUrl: required non-empty string`);
+    } else {
+      checkPublicUrl(s.imageUrl, `${at}.imageUrl`, errors, { httpsOnly: true });
+    }
+  });
+}
+
 /**
  * Validate one registry/extensions/<id>.json manifest.
  * `ctx` supplies cross-reference data resolved by the caller:
@@ -152,9 +281,16 @@ export function validateRegistryExtension(data, ctx = {}) {
   reqString(data, "name", errors);
 
   optString(data, "description", errors, { nullable: true });
-  optString(data, "iconUrl", errors);
+  if (data.iconUrl !== undefined && data.iconUrl !== null) {
+    if (typeof data.iconUrl !== "string" || !data.iconUrl) {
+      errors.push("iconUrl: must be a non-empty string or null");
+    } else {
+      checkPublicUrl(data.iconUrl, "iconUrl", errors);
+    }
+  }
   optString(data, "author", errors);
   optString(data, "homepageUrl", errors);
+  if (data.homepageUrl) checkPublicUrl(data.homepageUrl, "homepageUrl", errors);
   optString(data, "category", errors);
   optString(data, "categoryName", errors);
   optString(data, "version", errors, { pattern: SEMVER_RE });
@@ -225,13 +361,143 @@ export function validateRegistryExtension(data, ctx = {}) {
   if (data.auth !== undefined) {
     if (!isPlainObject(data.auth)) {
       push("auth: must be an object");
-    } else if (data.auth.method !== undefined && !AUTH_METHODS.has(data.auth.method)) {
-      push(`auth.method: must be one of ${[...AUTH_METHODS].join(", ")}`);
+    } else {
+      if (data.auth.method !== undefined && !AUTH_METHODS.has(data.auth.method)) {
+        push(`auth.method: must be one of ${[...AUTH_METHODS].join(", ")}`);
+      }
+      if (data.auth.scopes !== undefined) {
+        if (!Array.isArray(data.auth.scopes) || data.auth.scopes.some((s) => typeof s !== "string")) {
+          push("auth.scopes: must be an array of strings");
+        }
+      }
+      if (data.auth.docsUrl !== undefined && data.auth.docsUrl !== null) {
+        if (typeof data.auth.docsUrl !== "string" || !data.auth.docsUrl) {
+          push("auth.docsUrl: must be a non-empty string or null");
+        } else {
+          checkPublicUrl(data.auth.docsUrl, "auth.docsUrl", errors);
+        }
+      }
     }
   }
 
   if (data.configSchema !== undefined && !isPlainObject(data.configSchema)) {
     push("configSchema: must be a JSON-Schema object");
+  }
+
+  // ── Distribution mode (optional explicit override) ──
+  // When omitted, consumers derive it from kind + extensionType + componentId
+  // (see docs/REGISTRY.md "distributionMode").
+  if (data.distributionMode !== undefined && !DISTRIBUTION_MODES.has(data.distributionMode)) {
+    push(`distributionMode: must be one of ${[...DISTRIBUTION_MODES].join(", ")}`);
+  }
+
+  // ── Connector metadata ──
+  if (data.connection !== undefined) {
+    const c = data.connection;
+    if (!isPlainObject(c)) {
+      push("connection: must be an object");
+    } else {
+      if (c.mode === undefined || !CONNECTION_MODES.has(c.mode)) {
+        push(`connection.mode: must be one of ${[...CONNECTION_MODES].join(", ")}`);
+      }
+      if (c.transport !== undefined && typeof c.transport !== "string") {
+        push("connection.transport: must be a string");
+      }
+      if (c.interactive !== undefined && typeof c.interactive !== "boolean") {
+        push("connection.interactive: must be a boolean");
+      }
+      if (c.dev !== undefined && typeof c.dev !== "boolean") {
+        push("connection.dev: must be a boolean");
+      }
+      checkConnectionEndpoint(c, errors);
+      // remote-mcp/api connectors need a reachable endpoint.
+      if ((c.mode === "remote-mcp" || c.mode === "api") &&
+          (c.endpoint === undefined || c.endpoint === null)) {
+        push(`connection.endpoint: required for connection.mode "${c.mode}"`);
+      }
+    }
+  }
+
+  // ── Plugin bundle (Claude-style plugin: connector + skills + instructions) ──
+  if (data.hasConnector !== undefined && typeof data.hasConnector !== "boolean") {
+    push("hasConnector: must be a boolean");
+  }
+  if (data.hasSkills !== undefined && typeof data.hasSkills !== "boolean") {
+    push("hasSkills: must be a boolean");
+  }
+  if (data.components !== undefined) {
+    if (!Array.isArray(data.components) ||
+        data.components.some((s) => typeof s !== "string" || !REGISTRY_ID_RE.test(s))) {
+      push("components: must be an array of registry ids");
+    } else if (ctx.registryIds) {
+      for (const cid of data.components) {
+        if (!ctx.registryIds.has(cid)) push(`components: "${cid}" has no registry/extensions manifest`);
+        if (cid === data.id) push("components: must not reference the plugin itself");
+      }
+    }
+  }
+  if (data.skillPaths !== undefined) {
+    if (!Array.isArray(data.skillPaths) || data.skillPaths.length === 0 ||
+        data.skillPaths.some((p) => typeof p !== "string")) {
+      push("skillPaths: must be a non-empty array of repo-relative skills/ paths");
+    } else {
+      for (const p of data.skillPaths) {
+        if (!SKILL_PATH_RE.test(p) || p.includes("..")) {
+          push(`skillPaths: "${p}" is not a safe skills/ path`);
+          continue;
+        }
+        const slug = p.split("/")[1];
+        if (ctx.skillSlugs && !ctx.skillSlugs.has(slug)) {
+          push(`skillPaths: "${p}" references unknown skill "${slug}"`);
+        }
+      }
+    }
+  }
+
+  // ── Marketplace metadata (all optional; old manifests stay valid) ──
+  for (const k of ["tagline", "longDescription", "notice", "license"]) {
+    if (data[k] !== undefined && typeof data[k] !== "string") {
+      push(`${k}: must be a string`);
+    }
+  }
+  optStringArray(data, "categories", errors);
+  if (data.categories !== undefined && ctx.categorySlugs) {
+    for (const c of data.categories) {
+      if (typeof c === "string" && !ctx.categorySlugs.has(c)) {
+        push(`categories: unknown category slug "${c}"`);
+      }
+    }
+  }
+  optStringArray(data, "workflowTags", errors);
+  if (data.tryPrompts !== undefined &&
+      (!Array.isArray(data.tryPrompts) || data.tryPrompts.some((s) => typeof s !== "string"))) {
+    push("tryPrompts: must be an array of strings");
+  }
+  if (data.showcase !== undefined) checkShowcase(data.showcase, errors);
+  if (data.relatedIds !== undefined) {
+    if (!Array.isArray(data.relatedIds) ||
+        data.relatedIds.some((s) => typeof s !== "string" || !REGISTRY_ID_RE.test(s))) {
+      push("relatedIds: must be an array of registry ids");
+    } else {
+      for (const rid of data.relatedIds) {
+        if (rid === data.id) push("relatedIds: must not reference the entry itself");
+        if (ctx.registryIds && !ctx.registryIds.has(rid)) {
+          push(`relatedIds: "${rid}" has no registry/extensions manifest or skills/ package`);
+        }
+      }
+    }
+  }
+  if (data.featuredRank !== undefined &&
+      (!Number.isInteger(data.featuredRank) || data.featuredRank < 0)) {
+    push("featuredRank: must be a non-negative integer");
+  }
+  if (data.links !== undefined) checkLinks(data.links, errors);
+  if (data.security !== undefined) checkSecurity(data.security, errors);
+  if (data.compatibility !== undefined) checkCompatibility(data.compatibility, errors);
+  if (data.listedAt !== undefined && data.listedAt !== null) {
+    if (typeof data.listedAt !== "string" || Number.isNaN(Date.parse(data.listedAt))) {
+      push("listedAt: must be an ISO-8601 date-time string or null");
+    }
   }
 
   if (data.package !== undefined) {
@@ -257,8 +523,13 @@ export function validateRegistryExtension(data, ctx = {}) {
   if (data.changelog !== undefined) {
     optStringArray(data, "changelog", errors);
   }
-  optString(data, "publishedAt", errors);
-  optString(data, "updatedAt", errors);
+  for (const k of ["publishedAt", "updatedAt"]) {
+    const v = data[k];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== "string" || Number.isNaN(Date.parse(v))) {
+      push(`${k}: must be an ISO-8601 date-time string or null`);
+    }
+  }
   optString(data, "deletedAt", errors);
 
   // Admin-managed flags: metadataLocked freezes catalog fields from sync
