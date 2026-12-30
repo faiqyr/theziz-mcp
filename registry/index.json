@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:28:32.172Z",
+  "generatedAt": "2026-12-30T06:29:07.863Z",
   "registryVersion": "registry-2026-12-30",
   "items": [
     {
       "kind": "plugin",
-      "id": "office.word",
-      "slug": "office.word",
-      "name": "TheZiz Word",
-      "description": "Create, read, and edit Word (.docx) documents — real OOXML, no Microsoft Word required.",
+      "id": "office.powerpoint",
+      "slug": "office.powerpoint",
+      "name": "TheZiz PowerPoint",
+      "description": "Presentation creation tools for Theziz Desktop.",
       "iconUrl": null,
       "category": {
         "slug": "office",
@@ -18,17 +18,18 @@
       "author": "Theziz",
       "sourceType": "official",
       "sourceRepo": null,
-      "latestVersion": "1.3.0",
+      "latestVersion": "1.1.0",
       "releaseDate": null,
       "distributionPolicy": "available",
       "extensionType": "plugin",
-      "componentId": "office.word",
+      "componentId": "office.powerpoint",
       "changelog": [
-        "Real DOCX authoring: typed blocks (headings, bullet/numbered lists, tables, page breaks), configurable page setup and document defaults.",
-        "read_docx now preserves paragraph/table/break structure and unescapes XML entities correctly.",
-        "edit_docx_sections replaces text split across multiple runs and appends safely before any <w:sectPr> form; appendBlocks supported.",
-        "export_formatted_thesis emits styles.xml + numbering.xml with academic defaults (Times New Roman 12pt, 1.5 spacing, A4, configurable margins).",
-        "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
+        "Real PPTX authoring via OOXML/JSZip: complete part set (presentation, slideMaster/Layout, theme, notesMaster, notesSlides, media) — no MS Office repair dialogs.",
+        "create_pptx supports title/section/bullets/two_column/table/blank layouts, shapes, palette theming, speaker notes, and PNG/JPEG images (magic-byte validated).",
+        "read_pptx reads slides in sldIdLst order with per-slide texts and speaker notes.",
+        "update_slide_content does cross-run <a:r><a:t> replace, title/bullet updates, notes editing, and slide add/remove while preserving masters/layouts/theme.",
+        "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
+        "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
       ],
       "homepageUrl": "https://theziz.my.id",
       "distributionMode": "ota-component",
