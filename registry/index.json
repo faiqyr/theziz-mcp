@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:29:07.863Z",
+  "generatedAt": "2026-12-30T06:29:47.250Z",
   "registryVersion": "registry-2026-12-30",
   "items": [
     {
       "kind": "plugin",
-      "id": "office.powerpoint",
-      "slug": "office.powerpoint",
-      "name": "TheZiz PowerPoint",
-      "description": "Presentation creation tools for Theziz Desktop.",
+      "id": "office.excel",
+      "slug": "office.excel",
+      "name": "Theziz Excel",
+      "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
       "iconUrl": null,
       "category": {
         "slug": "office",
@@ -22,16 +22,17 @@
       "releaseDate": null,
       "distributionPolicy": "available",
       "extensionType": "plugin",
-      "componentId": "office.powerpoint",
+      "componentId": "office.excel",
       "changelog": [
-        "Real PPTX authoring via OOXML/JSZip: complete part set (presentation, slideMaster/Layout, theme, notesMaster, notesSlides, media) — no MS Office repair dialogs.",
-        "create_pptx supports title/section/bullets/two_column/table/blank layouts, shapes, palette theming, speaker notes, and PNG/JPEG images (magic-byte validated).",
-        "read_pptx reads slides in sldIdLst order with per-slide texts and speaker notes.",
-        "update_slide_content does cross-run <a:r><a:t> replace, title/bullet updates, notes editing, and slide add/remove while preserving masters/layouts/theme.",
-        "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
-        "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
+        "Real XLSX authoring via OOXML/JSZip: multi-sheet workbooks, sharedStrings, dynamic styles.xml (fonts/fills/xfs/numFmt), theme, auto column widths, freeze panes.",
+        "create_xlsx supports formulas with JS-computed cached <v> values for safe functions (SUM/AVERAGE/COUNT/COUNTA/MIN/MAX and cell arithmetic) plus <calcPr fullCalcOnLoad=\"1\"/>.",
+        "read_xlsx handles sharedStrings/inlineStr/numeric/boolean/formula cells, sheet selection, and row/column limits.",
+        "update_formulas surgically upserts cells on a target sheet without touching other sheets, styles, or data.",
+        "build_summary_sheet appends/replaces a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
+        "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
       ],
       "homepageUrl": "https://theziz.my.id",
+      "publishedAt": "2026-12-29T05:15:35.679Z",
       "distributionMode": "ota-component",
       "minDesktopVersion": "1.0.0",
       "supportedPlatforms": [
