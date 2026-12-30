@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:42:08.781Z",
+  "generatedAt": "2026-12-30T06:55:57.829Z",
   "registryVersion": "registry-2026-12-30",
   "items": [
     {
       "kind": "plugin",
       "id": "office.excel",
       "slug": "office.excel",
-      "name": "TheZiz Excel",
-      "description": "Spreadsheet creation and analysis tools for Theziz Desktop.",
+      "name": "Theziz Excel",
+      "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
       "iconUrl": null,
       "category": {
         "slug": "office",
@@ -32,41 +32,7 @@
         "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
       ],
       "homepageUrl": "https://theziz.my.id",
-      "distributionMode": "ota-component",
-      "minDesktopVersion": "1.0.0",
-      "supportedPlatforms": [
-        "win32"
-      ]
-    },
-    {
-      "kind": "plugin",
-      "id": "office.powerpoint",
-      "slug": "office.powerpoint",
-      "name": "TheZiz PowerPoint",
-      "description": "Presentation creation tools for Theziz Desktop.",
-      "iconUrl": null,
-      "category": {
-        "slug": "office",
-        "name": "Office & Dokumen"
-      },
-      "trustTier": "verified",
-      "author": "Theziz",
-      "sourceType": "official",
-      "sourceRepo": null,
-      "latestVersion": "1.1.0",
-      "releaseDate": null,
-      "distributionPolicy": "available",
-      "extensionType": "plugin",
-      "componentId": "office.powerpoint",
-      "changelog": [
-        "Real PPTX authoring via OOXML/JSZip: complete part set (presentation, slideMaster/Layout, theme, notesMaster, notesSlides, media) — no MS Office repair dialogs.",
-        "create_pptx supports title/section/bullets/two_column/table/blank layouts, shapes, palette theming, speaker notes, and PNG/JPEG images (magic-byte validated).",
-        "read_pptx reads slides in sldIdLst order with per-slide texts and speaker notes.",
-        "update_slide_content does cross-run <a:r><a:t> replace, title/bullet updates, notes editing, and slide add/remove while preserving masters/layouts/theme.",
-        "export_defense_deck generates an 8-slide thesis-defense template with evaluation table and per-slide speaker notes.",
-        "No breaking changes; apiVersion remains 1. Chart parts are not yet implemented."
-      ],
-      "homepageUrl": "https://theziz.my.id",
+      "publishedAt": "2026-12-29T05:15:35.679Z",
       "distributionMode": "ota-component",
       "minDesktopVersion": "1.0.0",
       "supportedPlatforms": [
@@ -101,6 +67,7 @@
         "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
       ],
       "homepageUrl": "https://theziz.my.id",
+      "publishedAt": "2026-12-30T06:31:43.423Z",
       "distributionMode": "ota-component",
       "minDesktopVersion": "1.0.0",
       "supportedPlatforms": [
