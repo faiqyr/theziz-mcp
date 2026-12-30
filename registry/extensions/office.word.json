@@ -1,6 +1,6 @@
 {
   "kind": "plugin",
-  "status": "unpublished",
+  "status": "published",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -24,5 +24,6 @@
   "capabilities": [
     "documents"
   ],
-  "updatedAt": "2026-12-30T06:29:07.862Z"
+  "updatedAt": "2026-12-30T06:29:47.734Z",
+  "publishedAt": "2026-12-30T06:29:47.734Z"
 }

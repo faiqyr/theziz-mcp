@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:29:47.250Z",
+  "generatedAt": "2026-12-30T06:29:47.734Z",
   "registryVersion": "registry-2026-12-30",
   "items": [
     {
       "kind": "plugin",
-      "id": "office.excel",
-      "slug": "office.excel",
-      "name": "Theziz Excel",
-      "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
+      "id": "office.word",
+      "slug": "office.word",
+      "name": "TheZiz Word",
+      "description": "Create, read, and edit Word (.docx) documents — real OOXML, no Microsoft Word required.",
       "iconUrl": null,
       "category": {
         "slug": "office",
@@ -18,21 +18,20 @@
       "author": "Theziz",
       "sourceType": "official",
       "sourceRepo": null,
-      "latestVersion": "1.1.0",
+      "latestVersion": "1.3.0",
       "releaseDate": null,
       "distributionPolicy": "available",
       "extensionType": "plugin",
-      "componentId": "office.excel",
+      "componentId": "office.word",
       "changelog": [
-        "Real XLSX authoring via OOXML/JSZip: multi-sheet workbooks, sharedStrings, dynamic styles.xml (fonts/fills/xfs/numFmt), theme, auto column widths, freeze panes.",
-        "create_xlsx supports formulas with JS-computed cached <v> values for safe functions (SUM/AVERAGE/COUNT/COUNTA/MIN/MAX and cell arithmetic) plus <calcPr fullCalcOnLoad=\"1\"/>.",
-        "read_xlsx handles sharedStrings/inlineStr/numeric/boolean/formula cells, sheet selection, and row/column limits.",
-        "update_formulas surgically upserts cells on a target sheet without touching other sheets, styles, or data.",
-        "build_summary_sheet appends/replaces a Summary sheet with real COUNT/COUNTA/SUM/AVERAGE/MIN/MAX formulas and cached values.",
-        "No breaking changes; apiVersion remains 1. Chart authoring is not yet implemented."
+        "Real DOCX authoring: typed blocks (headings, bullet/numbered lists, tables, page breaks), configurable page setup and document defaults.",
+        "read_docx now preserves paragraph/table/break structure and unescapes XML entities correctly.",
+        "edit_docx_sections replaces text split across multiple runs and appends safely before any <w:sectPr> form; appendBlocks supported.",
+        "export_formatted_thesis emits styles.xml + numbering.xml with academic defaults (Times New Roman 12pt, 1.5 spacing, A4, configurable margins).",
+        "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
       ],
       "homepageUrl": "https://theziz.my.id",
-      "publishedAt": "2026-12-29T05:15:35.679Z",
+      "publishedAt": "2026-12-30T06:29:47.734Z",
       "distributionMode": "ota-component",
       "minDesktopVersion": "1.0.0",
       "supportedPlatforms": [
