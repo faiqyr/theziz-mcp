@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:31:20.038Z",
+  "generatedAt": "2026-12-30T06:31:43.423Z",
   "registryVersion": "registry-2026-12-30",
   "items": [
     {
@@ -31,7 +31,7 @@
         "No breaking changes; apiVersion remains 1. word_com_status still reports COM availability honestly (always false until a real adapter lands)."
       ],
       "homepageUrl": "https://theziz.my.id",
-      "publishedAt": "2026-12-30T06:31:20.037Z",
+      "publishedAt": "2026-12-30T06:31:43.423Z",
       "distributionMode": "ota-component",
       "minDesktopVersion": "1.0.0",
       "supportedPlatforms": [
