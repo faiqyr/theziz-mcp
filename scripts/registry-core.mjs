@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * registry-core.mjs
  *
@@ -12,7 +12,7 @@
  * `buildRegistryIndex()` merges all sources into the PUBLIC catalog shape
  * consumed by theziz-startup (GitHub Sync / admin API) and mirrored to
  * theziz-desktop. Only status:'published' extension manifests and valid
- * skills/ packages are emitted — drafts, unpublished and archived entries
+ * skills/ packages are emitted â€” drafts, unpublished and archived entries
  * never reach the public index.
  *
  * Binary integrity fields (sha256/assetUrl/sizeBytes) are intentionally NOT
@@ -25,15 +25,19 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
-import { validateRegistryExtension, validateComponentJson } from "../shared/schemas/validate.mjs";
+import {
+  validateRegistryExtension, validateComponentJson, normalizeDependency,
+  canTransitionLifecycle, lifecycleToLegacyStatus, LIFECYCLE_STATUSES,
+} from "../schemas/validate.mjs";
+
+export { canTransitionLifecycle, lifecycleToLegacyStatus, LIFECYCLE_STATUSES };
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const REGISTRY_DIR = join(ROOT, "registry");
-export const EXTENSIONS_DIR = join(REGISTRY_DIR, "extensions");
-export const CATEGORIES_PATH = join(REGISTRY_DIR, "categories.json");
-export const INDEX_PATH = join(REGISTRY_DIR, "index.json");
-export const SKILLS_DIR = join(ROOT, "skills");
-export const PACKAGES_DIR = join(ROOT, "packages");
+export const INTERNAL_PLUGINS_DIR = join(ROOT, "internal_plugins");
+export const EXTERNAL_PLUGINS_DIR = join(ROOT, "external_plugins");
+export const MARKETPLACE_PATH = join(ROOT, ".theziz-plugin", "marketplace.json");
+export const CATALOG_PATH = join(ROOT, "dist", "catalog", "marketplace.json");
+export const PLUGIN_MANIFEST_RE = join(".theziz-plugin", "plugin.json");
 
 export const REGISTRY_SCHEMA_VERSION = 1;
 export const REGISTRY_ID_RE = /^(?!.*\.\.)[a-z0-9][a-z0-9._-]{0,127}$/;
@@ -45,38 +49,53 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-/** All packages/<pkg>/component.json manifests -> Map<id, componentJson>. */
+/** All internal_plugins/<pkg>/component.json manifests -> Map<id, componentJson>. */
 export function loadComponents() {
   const map = new Map();
-  if (!existsSync(PACKAGES_DIR)) return map;
-  for (const d of readdirSync(PACKAGES_DIR, { withFileTypes: true })) {
-    if (!d.isDirectory()) continue;
-    const p = join(PACKAGES_DIR, d.name, "component.json");
-    if (!existsSync(p)) continue;
-    const c = readJson(p);
-    const check = validateComponentJson(c);
-    if (check.ok) map.set(c.id, c);
+  if (!existsSync(INTERNAL_PLUGINS_DIR)) return map;
+  for (const scope of ["internal_plugins", "external_plugins"]) {
+    const base = join(ROOT, scope);
+    if (!existsSync(base)) continue;
+    for (const d of readdirSync(base, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const p = join(base, d.name, "component.json");
+      if (!existsSync(p)) continue;
+      const c = readJson(p);
+      const check = validateComponentJson(c);
+      if (check.ok) map.set(c.id, c);
+    }
   }
   return map;
 }
 
-/** registry/categories.json -> Map<slug, {name, kind, description?, icon?, sortOrder?}>. */
+/** .theziz-plugin/marketplace.json categories -> Map<slug, {...}>. */
 export function loadCategories() {
   const map = new Map();
-  if (!existsSync(CATEGORIES_PATH)) return map;
-  const doc = readJson(CATEGORIES_PATH);
+  if (!existsSync(MARKETPLACE_PATH)) return map;
+  const doc = readJson(MARKETPLACE_PATH);
   for (const c of doc.categories ?? []) {
     if (c && typeof c.slug === "string") map.set(c.slug, c);
   }
   return map;
 }
 
-/** All registry/extensions/*.json -> [{ file, data }]. */
-export function loadExtensionManifests() {
+function* pluginDirs() {
+  for (const scope of ["internal_plugins", "external_plugins"]) {
+    const base = join(ROOT, scope);
+    if (!existsSync(base)) continue;
+    for (const d of readdirSync(base, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (d.isDirectory()) yield { scope, dir: join(base, d.name), name: d.name };
+    }
+  }
+}
+
+/** All <scope>/<plugin>/.theziz-plugin/plugin.json -> [{ file, dir, data }]. */
+export function loadPluginManifests() {
   const out = [];
-  if (!existsSync(EXTENSIONS_DIR)) return out;
-  for (const f of readdirSync(EXTENSIONS_DIR).filter((n) => n.endsWith(".json")).sort()) {
-    out.push({ file: f, data: readJson(join(EXTENSIONS_DIR, f)) });
+  for (const { scope, dir, name } of pluginDirs()) {
+    const p = join(dir, ".theziz-plugin", "plugin.json");
+    if (!existsSync(p)) continue;
+    out.push({ file: `${scope}/${name}/.theziz-plugin/plugin.json`, dir, data: readJson(p) });
   }
   return out;
 }
@@ -95,23 +114,27 @@ export function parseSkillMarkdown(text) {
 /** All valid skills/<slug>/SKILL.md -> Map<slug, {frontmatter, body, sha256, bytes}>. */
 export function loadSkills() {
   const map = new Map();
-  if (!existsSync(SKILLS_DIR)) return map;
-  for (const d of readdirSync(SKILLS_DIR, { withFileTypes: true })) {
-    if (!d.isDirectory() || d.name === "README.md") continue;
-    const p = join(SKILLS_DIR, d.name, "SKILL.md");
-    if (!existsSync(p)) continue;
-    const text = readFileSync(p, "utf8");
-    try {
-      const { frontmatter, body } = parseSkillMarkdown(text);
-      map.set(d.name, {
-        slug: d.name,
-        frontmatter,
-        body,
-        sha256: createHash("sha256").update(text, "utf8").digest("hex"),
-        bytes: Buffer.byteLength(text, "utf8"),
-      });
-    } catch {
-      /* invalid SKILL.md — validation layer reports it; index skips it */
+  for (const { dir } of pluginDirs()) {
+    const skillsRoot = join(dir, "skills");
+    if (!existsSync(skillsRoot)) continue;
+    for (const d of readdirSync(skillsRoot, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const p = join(skillsRoot, d.name, "SKILL.md");
+      if (!existsSync(p)) continue;
+      const text = readFileSync(p, "utf8");
+      try {
+        const { frontmatter, body } = parseSkillMarkdown(text);
+        map.set(d.name, {
+          slug: d.name,
+          dir: join(skillsRoot, d.name),
+          frontmatter,
+          body,
+          sha256: createHash("sha256").update(text, "utf8").digest("hex"),
+          bytes: Buffer.byteLength(text, "utf8"),
+        });
+      } catch {
+        /* invalid SKILL.md — validation layer reports it; index skips it */
+      }
     }
   }
   return map;
@@ -157,17 +180,143 @@ const PASSTHROUGH_FIELDS = [
   "security", "compatibility", "license", "listedAt",
   "hasConnector", "hasSkills", "skillPaths", "components",
   "connection", "auth", "minDesktopVersion", "supportedPlatforms",
+  "externalRuntimeType", "toolHints",
 ];
+
+/** Normalize a manifest's raw dependencies -> sorted unique {id,range?,optional?}[]. */
+export function normalizeDependencies(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const d of raw) {
+    const n = normalizeDependency(d);
+    if (!n) continue;
+    const key = `${n.id}@${n.range ?? ""}@${n.optional ? 1 : 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(n);
+  }
+  out.sort((a, b) => a.id.localeCompare(b.id) || (a.range ?? "").localeCompare(b.range ?? ""));
+  return out;
+}
+
+/**
+ * Analyze the dependency graph over extension manifests.
+ * entries: [{ id, dependencies }] (raw dependency arrays are normalized).
+ * knownIds: Set of all catalog ids (extensions + skills).
+ * Returns { missing: [{id, dependency}], cycles: string[][] }.
+ */
+export function analyzeDependencyGraph(entries, knownIds) {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const missing = [];
+  const adj = new Map();
+  for (const e of entries) {
+    const deps = normalizeDependencies(e.dependencies).map((d) => d.id);
+    adj.set(e.id, deps);
+    for (const dep of deps) {
+      if (!knownIds.has(dep)) missing.push({ id: e.id, dependency: dep });
+    }
+  }
+  // Iterative-ish DFS cycle detection (graph is small; recursion is fine).
+  const cycles = [];
+  const WHITE = 0, GRAY = 1, BLACK = 2;
+  const color = new Map([...byId.keys()].map((k) => [k, WHITE]));
+  const stack = [];
+  const visit = (id) => {
+    color.set(id, GRAY);
+    stack.push(id);
+    for (const dep of adj.get(id) ?? []) {
+      if (!byId.has(dep)) continue; // missing deps reported separately
+      if (color.get(dep) === GRAY) {
+        const idx = stack.indexOf(dep);
+        cycles.push(stack.slice(idx).concat(dep));
+      } else if (color.get(dep) === WHITE) {
+        visit(dep);
+      }
+    }
+    stack.pop();
+    color.set(id, BLACK);
+  };
+  for (const id of byId.keys()) if (color.get(id) === WHITE) visit(id);
+  // Deduplicate cycles (same rotation may be found once per entry point).
+  const uniq = new Map();
+  for (const c of cycles) {
+    const key = c.slice(0, -1).join(">");
+    uniq.set(key, c);
+  }
+  return { missing, cycles: [...uniq.values()] };
+}
+
+/**
+ * Recursive union of `permissions` across an item and its transitive
+ * dependencies. Deterministic: sorted unique array. `byId` maps catalog
+ * id -> manifest data (extension manifests only; skills carry none).
+ */
+export function computeEffectivePermissions(rootId, byId) {
+  const out = new Set();
+  const seen = new Set();
+  const visit = (id) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const m = byId.get(id);
+    if (!m) return;
+    for (const p of m.permissions ?? []) {
+      if (typeof p === "string" && p.length > 0) out.add(p);
+    }
+    for (const d of normalizeDependencies(m.dependencies)) visit(d.id);
+  };
+  visit(rootId);
+  return [...out].sort();
+}
+
+/** Fallback ownership when a manifest does not declare it explicitly. */
+export function deriveOwnership(data) {
+  if (data.ownership === "internal" || data.ownership === "external") return data.ownership;
+  return data.sourceType === "official" || data.sourceType === "builtin" ? "internal" : "external";
+}
+
+/** Collect revoked entries {id, version, reason, severity, revokedAt} sorted by id,version. */
+function collectRevoked(extensions, components) {
+  const out = [];
+  for (const { data } of extensions) {
+    const isRevoked = data?.lifecycleStatus === "revoked" || data?.revocation;
+    if (!isRevoked) continue;
+    const comp = data.componentId ? components.get(data.componentId) : null;
+    out.push({
+      id: data.id,
+      version: comp?.version ?? data.version ?? null,
+      reason: data.revocation?.reason ?? null,
+      severity: data.revocation?.severity ?? null,
+      revokedAt: data.revocation?.revokedAt ?? null,
+    });
+  }
+  out.sort((a, b) => a.id.localeCompare(b.id) || String(a.version ?? "").localeCompare(String(b.version ?? "")));
+  return out;
+}
+
+/**
+ * Fingerprint of the catalog content used for `sequence` monotonicity.
+ * Excludes volatile fields (generatedAt, registryVersion, sequence itself).
+ */
+export function catalogFingerprint(index) {
+  return JSON.stringify({
+    items: index.items,
+    categories: index.categories,
+    revoked: index.revoked ?? [],
+    expiresAt: index.expiresAt ?? null,
+    keyId: index.keyId ?? null,
+  });
+}
 
 /**
  * Build the public registry index.
- * Returns { index, report } — report lists skipped/invalid sources for
+ * Returns { index, report } â€” report lists skipped/invalid sources for
  * diagnostics (never silently dropped without a trace).
  */
-export function buildRegistryIndex({ now = new Date() } = {}) {
+export function buildRegistryIndex({ now = new Date(), expiresAt, keyId, prevIndex } = {}) {
   const components = loadComponents();
   const categories = loadCategories();
-  const extensions = loadExtensionManifests();
+  const extensions = loadPluginManifests();
   const skills = loadSkills();
 
   const componentIds = new Set(components.keys());
@@ -180,10 +329,16 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
   ]);
   const ctx = { componentIds, categorySlugs: new Set(categories.keys()), skillSlugs, registryIds };
 
+  // Manifest lookup for dependency graph + effectivePermissions.
+  const manifestById = new Map();
+  for (const { data } of extensions) {
+    if (data && typeof data.id === "string") manifestById.set(data.id, data);
+  }
+
   const items = [];
   const report = { extensions: [], skills: [], warnings: [] };
 
-  // ── registry/extensions/*.json ──
+  // â”€â”€ registry/extensions/*.json â”€â”€
   const seenIds = new Set();
   for (const { file, data } of extensions) {
     const check = validateRegistryExtension(data, ctx);
@@ -234,7 +389,7 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
       if (comp?.changelog) item.changelog = comp.changelog;
       else if (data.changelog) item.changelog = data.changelog;
     } else {
-      // kind === 'skill' — prefer the skills/ package when present.
+      // kind === 'skill' â€” prefer the skills/ package when present.
       const sk = skills.get(data.id) ?? skills.get(data.slug);
       const fm = sk?.frontmatter ?? {};
       item.commandSlug = data.commandSlug ?? fm.commandSlug ?? data.slug;
@@ -251,7 +406,7 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
     if (data.package) item.package = data.package;
     if (data.publishedAt) item.publishedAt = data.publishedAt;
 
-    // Effective distribution mode (explicit or derived — see deriveDistributionMode).
+    // Effective distribution mode (explicit or derived â€” see deriveDistributionMode).
     const mode = deriveDistributionMode(data, componentIds);
     if (mode) item.distributionMode = mode;
 
@@ -260,12 +415,23 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
       if (data[f] !== undefined) item[f] = data[f];
     }
 
+    // â”€â”€ Ecosystem contract fields (computed, deterministic) â”€â”€
+    item.ownership = deriveOwnership(data);
+    item.installPolicy = data.installPolicy ?? "optional";
+    const lc = data.lifecycleStatus ??
+      (data.status === "published" ? "published" : undefined);
+    if (lc) item.lifecycleStatus = lc;
+    if (data.supersededBy) item.supersededBy = data.supersededBy;
+    const normDeps = normalizeDependencies(data.dependencies);
+    if (normDeps.length) item.dependencies = normDeps;
+    item.effectivePermissions = computeEffectivePermissions(data.id, manifestById);
+
     items.push(item);
     report.extensions[report.extensions.length - 1].published = true;
   }
 
-  // ── skills/ packages without an explicit extension manifest ──
-  // Skills are their own manifest (SKILL.md frontmatter) — same semantics as
+  // â”€â”€ skills/ packages without an explicit extension manifest â”€â”€
+  // Skills are their own manifest (SKILL.md frontmatter) â€” same semantics as
   // the startup GitHub Sync: presence on the default branch = published.
   for (const [slug, sk] of skills) {
     if (seenIds.has(slug)) continue; // explicit manifest already emitted
@@ -290,6 +456,10 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
       releaseDate: null,
       distributionPolicy: "available",
       distributionMode: "skill-package",
+      ownership: "internal",
+      installPolicy: "optional",
+      lifecycleStatus: "published",
+      effectivePermissions: [],
       commandSlug: typeof fm.commandSlug === "string" ? fm.commandSlug : slug,
     });
     report.skills.push({ slug, version, ok: true });
@@ -312,7 +482,19 @@ export function buildRegistryIndex({ now = new Date() } = {}) {
         sortOrder: typeof c.sortOrder === "number" ? c.sortOrder : 0,
       }))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug)),
+    revoked: collectRevoked(extensions, components),
   };
+
+  // Release-managed catalog fields (all optional/additive).
+  if (expiresAt !== undefined && expiresAt !== null) index.expiresAt = expiresAt;
+  if (keyId !== undefined && keyId !== null) index.keyId = keyId;
+
+  // Monotonic `sequence`: increments ONLY when catalog content changes.
+  // Deterministic â€” running the generator twice on unchanged sources keeps
+  // the previous sequence (sync:registry --check stays byte-stable).
+  const prevSeq = Number.isInteger(prevIndex?.sequence) ? prevIndex.sequence : 0;
+  const changed = !prevIndex || catalogFingerprint(prevIndex) !== catalogFingerprint(index);
+  index.sequence = changed ? prevSeq + 1 : prevSeq || 1;
 
   return { index, report };
 }

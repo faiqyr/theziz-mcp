@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * pack-mcp.mjs
  *
- * Packs every packages/<pkg> that ships a `bin` entry AND a built
+ * Packs every internal_plugins/<pkg> that ships a `bin` entry AND a built
  * dist/mcp.cjs into an individual npm tarball:
  *
  *   dist/npm/theziz-word-mcp-<version>.tgz
@@ -10,7 +10,7 @@
  *   dist/npm/theziz-powerpoint-mcp-<version>.tgz
  *
  * All runtime JS is bundled into dist/mcp.cjs, so the tarballs have ZERO
- * runtime dependencies — installable from a GitHub Release URL or via
+ * runtime dependencies â€” installable from a GitHub Release URL or via
  * `npm publish` / `npx` later with no auth required for tarball installs.
  *
  * Requires `npm run build` first (dist/mcp.cjs must exist).
@@ -21,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES_DIR = join(ROOT, "packages");
+const PACKAGES_DIR = join(ROOT, "internal_plugins");
 const OUT_DIR = join(ROOT, "dist", "npm");
 
 /** Resolve npm-cli.js next to the running node binary (works on all platforms). */
@@ -59,7 +59,7 @@ export function listMcpPackages() {
 export function packMcp() {
   const packages = listMcpPackages();
   if (packages.length === 0) {
-    throw new Error("no packages with bin + dist/mcp.cjs found — run npm run build first");
+    throw new Error("no packages with bin + dist/mcp.cjs found â€” run npm run build first");
   }
   mkdirSync(OUT_DIR, { recursive: true });
 

@@ -1,0 +1,56 @@
+{
+  "name": "office-word",
+  "displayName": "TheZiz Word",
+  "version": "1.3.0",
+  "description": "Create, read, and edit Word (.docx) documents — real OOXML, no Microsoft Word required.",
+  "category": "office",
+  "author": {
+    "name": "Theziz"
+  },
+  "homepageUrl": "https://theziz.my.id",
+  "sourceRepo": "faiqyr/theziz-mcp",
+  "id": "office.word",
+  "slug": "office.word",
+  "legacyId": "office.word",
+  "kind": "plugin",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minThezizVersion": "1.0.0",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "extensionType": "plugin",
+  "componentId": "office.word",
+  "capabilities": [
+    "documents"
+  ],
+  "distributionMode": "ota-component",
+  "ownership": "internal",
+  "installPolicy": "bundled",
+  "lifecycleStatus": "published",
+  "externalRuntimeType": "local-component",
+  "components": {
+    "hasSkills": false,
+    "hasConnectors": true,
+    "hasLocalRuntime": true
+  },
+  "license": "MIT",
+  "iconUrl": null,
+  "changelog": [],
+  "publishedAt": "2026-12-30T06:31:43.423Z",
+  "updatedAt": "2026-12-30T06:31:43.423Z",
+  "statusHistory": [
+    {
+      "status": "published",
+      "actor": "registry-migration",
+      "at": "2026-12-30T06:31:43.423Z",
+      "reason": "migrated from registry/extensions manifest"
+    }
+  ]
+}

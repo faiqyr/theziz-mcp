@@ -1,16 +1,16 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * build-components.mjs
  *
  * Bundles each package's production entries into self-contained CommonJS
- * bundles under packages/<pkg>/dist/ via esbuild:
+ * bundles under internal_plugins/<pkg>/dist/ via esbuild:
  *
  *   src/index.ts -> dist/index.cjs   Theziz Desktop OTA component
  *   src/mcp.ts   -> dist/mcp.cjs     Standalone MCP server (stdio), with a
  *                                   `#!/usr/bin/env node` shebang for `bin`
  *
  * Runtime dependencies (jszip, @modelcontextprotocol/sdk) are inlined, so
- * both bundles have zero install requirements — no user-installed
+ * both bundles have zero install requirements â€” no user-installed
  * Python/`uv`/node_modules.
  */
 import { readdirSync, existsSync } from "node:fs";
@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES_DIR = join(ROOT, "packages");
+const PACKAGES_DIR = join(ROOT, "internal_plugins");
 
 const ENTRIES = [
   { src: "index.ts", out: "index.cjs", banner: false },

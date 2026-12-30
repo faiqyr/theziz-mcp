@@ -1,11 +1,11 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * sign-manifest.mjs
  *
  * Signs the EXACT RAW BYTES of dist/manifest.json with the Ed25519 private
  * key and writes the raw 64-byte signature to dist/manifest.sig.
  *
- *   crypto.sign(null, rawBytes, privateKeyPem)  — Ed25519 uses null algorithm
+ *   crypto.sign(null, rawBytes, privateKeyPem)  â€” Ed25519 uses null algorithm
  *
  * Compatible verifiers:
  *   Node:     crypto.verify(null, rawBytes, publicKeyPem, sigBuffer)
@@ -13,9 +13,9 @@
  *               -in manifest.json -sigfile manifest.sig
  *
  * Private key resolution (first match wins, NEVER printed):
- *   1. OFFICE_UPDATE_PRIVATE_KEY env var — inline PEM or base64-encoded PEM
+ *   1. OFFICE_UPDATE_PRIVATE_KEY env var â€” inline PEM or base64-encoded PEM
  *      (processed purely in memory via crypto.createPrivateKey)
- *   2. OFFICE_UPDATE_PRIVATE_KEY_PATH env var — filesystem path or inline PEM
+ *   2. OFFICE_UPDATE_PRIVATE_KEY_PATH env var â€” filesystem path or inline PEM
  *   3. .keys/office-update-private.pem  (gitignored; run `npm run keys`)
  *
  * Verification mode:
@@ -116,10 +116,10 @@ if (isMain) {
     if (process.argv.includes("--verify")) {
       const ok = verifyManifestSignature();
       if (!ok) {
-        console.error("[sign] VERIFY FAILED — manifest.sig does not match manifest.json");
+        console.error("[sign] VERIFY FAILED â€” manifest.sig does not match manifest.json");
         process.exit(1);
       }
-      console.log("[sign] verify OK — manifest.sig matches manifest.json");
+      console.log("[sign] verify OK â€” manifest.sig matches manifest.json");
     } else {
       const { sigPath, signatureBytes } = signManifest();
       console.log(`[sign] wrote ${sigPath} (${signatureBytes} bytes, raw Ed25519)`);
@@ -131,7 +131,7 @@ if (isMain) {
       }
     }
   } catch (err) {
-    // Never echo key material — err.message from our loaders contains no secrets.
+    // Never echo key material â€” err.message from our loaders contains no secrets.
     console.error(err.message ?? err);
     process.exit(1);
   }

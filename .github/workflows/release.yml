@@ -1,4 +1,4 @@
-name: release
+﻿name: release
 
 on:
   push:
@@ -107,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
-            echo "::error::release $RELEASE_TAG already exists — refusing to overwrite"
+            echo "::error::release $RELEASE_TAG already exists â€” refusing to overwrite"
             exit 1
           fi
           echo "release $RELEASE_TAG is free to create"
@@ -194,7 +194,7 @@ jobs:
             }
           }
           if (bad) process.exit(1);
-          console.log(`integrity OK — ${manifest.components.length} components verified`);
+          console.log(`integrity OK â€” ${manifest.components.length} components verified`);
           EOF
 
       - name: Publish GitHub Release

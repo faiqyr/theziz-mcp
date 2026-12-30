@@ -1,11 +1,11 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * generate-keys.mjs
  *
  * Generates an Ed25519 keypair for signing dist/manifest.json:
- *   .keys/office-update-private.pem   — PRIVATE. Gitignored. Keep offline /
+ *   .keys/office-update-private.pem   â€” PRIVATE. Gitignored. Keep offline /
  *                                       outside the repo for releases.
- *   office-update-public.pem          — PUBLIC. Safe to embed in
+ *   office-update-public.pem          â€” PUBLIC. Safe to embed in
  *                                       theziz-desktop for verification.
  *
  * Sign with:  node scripts/sign-manifest.mjs

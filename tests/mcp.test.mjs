@@ -1,4 +1,4 @@
-import { test, before } from "node:test";
+﻿import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, existsSync, readFileSync, rmSync } from "node:fs";
@@ -16,19 +16,19 @@ const require = createRequire(import.meta.url);
 
 const PACKAGES = [
   {
-    dir: "word",
+    dir: "office-word",
     componentId: "office.word",
     factory: "createWordComponent",
     callTool: { name: "word_com_status", arguments: {} },
   },
   {
-    dir: "excel",
+    dir: "office-excel",
     componentId: "office.excel",
     factory: "createExcelComponent",
     callTool: { name: "create_xlsx", arguments: { sheets: [{ name: "S", rows: [["h"], [1]] }] } },
   },
   {
-    dir: "powerpoint",
+    dir: "office-powerpoint",
     componentId: "office.powerpoint",
     factory: "createPowerPointComponent",
     callTool: { name: "create_pptx", arguments: { slides: [{ layout: "title", title: "T" }] } },
@@ -37,13 +37,13 @@ const PACKAGES = [
 
 function componentJson(pkgDir) {
   return JSON.parse(
-    readFileSync(join(ROOT, "packages", pkgDir, "component.json"), "utf8")
+    readFileSync(join(ROOT, "internal_plugins", pkgDir, "component.json"), "utf8")
   );
 }
 
 /**
  * Minimal MCP stdio client: sends JSON-RPC over the child's stdin and
- * resolves responses by id. Every stdout line MUST be valid JSON-RPC —
+ * resolves responses by id. Every stdout line MUST be valid JSON-RPC â€”
  * anything else is recorded as a protocol violation.
  */
 function startMcp(scriptPath) {
@@ -156,7 +156,7 @@ before(async () => {
 for (const pkg of PACKAGES) {
   test(`mcp stdio: ${pkg.dir} initialize + tools/list + tools/call`, async () => {
     const manifest = componentJson(pkg.dir);
-    const mcp = startMcp(join(ROOT, "packages", pkg.dir, "dist", "mcp.cjs"));
+    const mcp = startMcp(join(ROOT, "internal_plugins", pkg.dir, "dist", "mcp.cjs"));
     try {
       const { init, list } = await handshake(mcp);
       assert.equal(init.result.serverInfo.name, manifest.id);
@@ -179,7 +179,7 @@ for (const pkg of PACKAGES) {
       const parsed = JSON.parse(call.result.content[0].text);
       assert.ok(parsed && typeof parsed === "object");
 
-      // stdout must be pure JSON-RPC — zero stray text.
+      // stdout must be pure JSON-RPC â€” zero stray text.
       assert.equal(mcp.nonJsonLines.length, 0, `non-JSON stdout: ${mcp.nonJsonLines}`);
 
       const code = await mcp.close();
@@ -196,11 +196,11 @@ for (const pkg of PACKAGES) {
   test(`mcp standalone tgz: ${pkg.dir} installs and handshakes outside repo`, async () => {
     const manifest = componentJson(pkg.dir);
     const pkgJson = JSON.parse(
-      readFileSync(join(ROOT, "packages", pkg.dir, "package.json"), "utf8")
+      readFileSync(join(ROOT, "internal_plugins", pkg.dir, "package.json"), "utf8")
     );
     const tgzName = `${pkgJson.name}-${pkgJson.version}.tgz`;
     const tgzPath = join(ROOT, "dist", "npm", tgzName);
-    assert.ok(existsSync(tgzPath), `missing ${tgzPath} — run npm run pack:mcp`);
+    assert.ok(existsSync(tgzPath), `missing ${tgzPath} â€” run npm run pack:mcp`);
 
     const tmp = mkdtempSync(join(tmpdir(), `theziz-${pkg.dir}-iso-`));
     try {
@@ -223,7 +223,7 @@ for (const pkg of PACKAGES) {
       );
       assert.ok(existsSync(installedEntry), `installed entry missing: ${installedEntry}`);
       // Prove zero runtime deps: the installed package must not need node_modules
-      // resolution beyond itself — mcp.cjs is fully bundled.
+      // resolution beyond itself â€” mcp.cjs is fully bundled.
       const installedPkg = join(tmp, "node_modules", pkgJson.name, "package.json");
       const installedJson = JSON.parse(readFileSync(installedPkg, "utf8"));
       assert.ok(!installedJson.dependencies || Object.keys(installedJson.dependencies).length === 0,
@@ -267,7 +267,7 @@ test("ota zip layout stays backward compatible", async () => {
       assert.ok(!n.includes("..") && !n.includes("\\") && !n.startsWith("/"),
         `${zipName}: unsafe entry ${n}`);
     }
-    // mcp.cjs must NOT leak into the OTA zip — it is terminal-only.
+    // mcp.cjs must NOT leak into the OTA zip â€” it is terminal-only.
     assert.ok(!names.includes("mcp.cjs"), `${zipName}: mcp.cjs must not ship in OTA zip`);
 
     const shipped = JSON.parse(await zip.files["component.json"].async("string"));
@@ -279,12 +279,12 @@ test("ota zip layout stays backward compatible", async () => {
 
 test("index.cjs export contract unchanged for theziz-desktop", async () => {
   const factories = {
-    word: "createWordComponent",
-    excel: "createExcelComponent",
-    powerpoint: "createPowerPointComponent",
+    "office-word": "createWordComponent",
+    "office-excel": "createExcelComponent",
+    "office-powerpoint": "createPowerPointComponent",
   };
   for (const pkg of PACKAGES) {
-    const mod = require(join(ROOT, "packages", pkg.dir, "dist", "index.cjs"));
+    const mod = require(join(ROOT, "internal_plugins", pkg.dir, "dist", "index.cjs"));
     const factory = mod[factories[pkg.dir]];
     assert.equal(typeof factory, "function", `${pkg.dir}: missing ${factories[pkg.dir]}`);
     const component = factory();
@@ -302,11 +302,11 @@ test("index.cjs export contract unchanged for theziz-desktop", async () => {
 
 test("pack:mcp produces one tarball per package", () => {
   const packages = listMcpPackages().sort();
-  assert.deepEqual(packages, ["excel", "powerpoint", "word"]);
+  assert.deepEqual(packages, ["office-excel", "office-powerpoint", "office-word"]);
   const npmDir = join(ROOT, "dist", "npm");
   for (const pkg of packages) {
     const pkgJson = JSON.parse(
-      readFileSync(join(ROOT, "packages", pkg, "package.json"), "utf8")
+      readFileSync(join(ROOT, "internal_plugins", pkg, "package.json"), "utf8")
     );
     assert.ok(
       existsSync(join(npmDir, `${pkgJson.name}-${pkgJson.version}.tgz`)),

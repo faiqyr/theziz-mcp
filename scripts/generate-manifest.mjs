@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * generate-manifest.mjs
  *
@@ -6,8 +6,8 @@
  * dist/components/, then writes dist/manifest.json.
  *
  * Entries for components whose ZIP is byte-identical to the previous
- * manifest are preserved verbatim — including their immutable tagged
- * assetUrl — so releasing a new Word version does NOT invalidate or
+ * manifest are preserved verbatim â€” including their immutable tagged
+ * assetUrl â€” so releasing a new Word version does NOT invalidate or
  * require re-uploading the Excel/PowerPoint assets.
  *
  * New/changed entries get an immutable assetUrl of the form:
@@ -19,10 +19,10 @@
  *   3. catalog-YYYYMMDD (UTC date)
  *
  * Additional root fields:
- *   schemaVersion    — manifest schema version (currently 1)
- *   catalogVersion   — release/catalog version shown to users (e.g. "1.0.1").
+ *   schemaVersion    â€” manifest schema version (currently 1)
+ *   catalogVersion   â€” release/catalog version shown to users (e.g. "1.0.1").
  *                      --catalog-version=<v> arg, CATALOG_VERSION env, else tag.
- *   minAppVersion    — minimum theziz-desktop version that can consume this
+ *   minAppVersion    â€” minimum theziz-desktop version that can consume this
  *                      catalog. --min-app-version=<v> arg, MIN_APP_VERSION env,
  *                      else "1.0.0".
  *
@@ -41,10 +41,10 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { zipFileName } from "./package-components.mjs";
-import { validateComponentJson, validateReleaseManifest } from "../shared/schemas/validate.mjs";
+import { validateComponentJson, validateReleaseManifest } from "../schemas/validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES_DIR = join(ROOT, "packages");
+const PACKAGES_DIR = join(ROOT, "internal_plugins");
 const COMPONENTS_DIR = join(ROOT, "dist", "components");
 const MANIFEST_PATH = join(ROOT, "dist", "manifest.json");
 const REPO_DOWNLOAD_BASE =
@@ -168,14 +168,14 @@ export function generateManifest({ catalogTag, catalogVersion, minAppVersion } =
     const c = JSON.parse(readFileSync(manifestPath, "utf8"));
     const check = validateComponentJson(c);
     if (!check.ok) {
-      throw new Error(`packages/${pkg}/component.json invalid: ${check.errors.join("; ")}`);
+      throw new Error(`internal_plugins/${pkg}/component.json invalid: ${check.errors.join("; ")}`);
     }
 
     const zipFile = zipFileName(c);
     const zipPath = join(COMPONENTS_DIR, zipFile);
     if (!existsSync(zipPath)) {
       throw new Error(
-        `missing built ZIP ${zipPath} — run npm run build && npm run package first`
+        `missing built ZIP ${zipPath} â€” run npm run build && npm run package first`
       );
     }
 

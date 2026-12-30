@@ -68,11 +68,12 @@
     "capabilities": { "type": "array", "items": { "type": "string" } },
     "dependencies": {
       "type": "array",
+      "description": "Accepts \"id\", \"id@^1.0.0\", or {id, range?|version?, optional?} — normalized at index build.",
       "items": {
-        "type": "object",
-        "required": ["id"],
+        "type": ["string", "object"],
         "properties": {
           "id": { "type": "string" },
+          "range": { "type": "string" },
           "version": { "type": "string" },
           "optional": { "type": "boolean" }
         }
@@ -162,6 +163,65 @@
     },
     "license": { "type": "string" },
     "listedAt": { "type": ["string", "null"], "format": "date-time" },
+    "ownership": {
+      "type": "string",
+      "enum": ["internal", "external"],
+      "description": "Catalog ownership. Fallback: sourceType official/builtin -> internal, else external."
+    },
+    "installPolicy": {
+      "type": "string",
+      "enum": ["bundled", "optional"],
+      "description": "Default optional. lifecycleStatus revoked always wins over bundled."
+    },
+    "lifecycleStatus": {
+      "type": "string",
+      "enum": ["draft", "submitted", "in_review", "approved", "published", "suspended", "revoked", "deprecated"],
+      "description": "Per-version lifecycle. Must stay in sync with legacy `status` (see lifecycleToLegacyStatus)."
+    },
+    "supersededBy": { "type": "string", "description": "Required when lifecycleStatus=deprecated." },
+    "externalRuntimeType": {
+      "type": "string",
+      "enum": ["skill", "remote-mcp-https", "local-component"],
+      "description": "External submissions: only skill and remote-mcp-https allowed; local-component rejected."
+    },
+    "revocation": {
+      "type": "object",
+      "required": ["reason", "severity", "revokedAt"],
+      "properties": {
+        "reason": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["critical", "security", "policy"] },
+        "revokedAt": { "type": "string", "format": "date-time" }
+      },
+      "description": "Required when lifecycleStatus=revoked. revoked is terminal."
+    },
+    "statusHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["status", "actor", "at", "reason"],
+        "properties": {
+          "status": { "type": "string", "enum": ["draft", "submitted", "in_review", "approved", "published", "suspended", "revoked", "deprecated"] },
+          "actor": { "type": "string", "minLength": 1 },
+          "at": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "description": "Audit log; consecutive transitions must satisfy the lifecycle state machine."
+    },
+    "toolHints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "title"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "title": { "type": "string", "minLength": 1 },
+          "readOnlyHint": { "type": "boolean" },
+          "destructiveHint": { "type": "boolean" }
+        }
+      },
+      "description": "MCP tool metadata hints; name <=64 chars, title non-empty, readOnlyHint or destructiveHint required."
+    },
     "auth": {
       "type": "object",
       "description": "Public auth contract — NEVER store user credentials here.",

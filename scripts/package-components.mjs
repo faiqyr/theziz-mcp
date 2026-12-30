@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * package-components.mjs
  *
- * For every packages/<pkg> with a component.json and a built dist/index.cjs,
+ * For every internal_plugins/<pkg> with a component.json and a built dist/index.cjs,
  * produces dist/components/<id>-<version>-<platform>-<arch>.zip containing
  * exactly:
  *   component.json
@@ -16,10 +16,10 @@ import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync, statSy
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import JSZip from "jszip";
-import { validateComponentJson } from "../shared/schemas/validate.mjs";
+import { validateComponentJson } from "../schemas/validate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES_DIR = join(ROOT, "packages");
+const PACKAGES_DIR = join(ROOT, "internal_plugins");
 const OUT_DIR = join(ROOT, "dist", "components");
 
 const NOTICE_FALLBACK =
@@ -28,7 +28,7 @@ const NOTICE_FALLBACK =
 /**
  * Fixed DOS timestamp for every ZIP entry so builds are byte-reproducible.
  * Without this, JSZip stamps each entry with the current time and every
- * rebuild produces a different SHA-256 — which would defeat the cumulative
+ * rebuild produces a different SHA-256 â€” which would defeat the cumulative
  * manifest's unchanged-artifact detection (and force needless re-downloads).
  */
 const ZIP_DATE = new Date("1980-01-01T00:00:00Z");
@@ -70,10 +70,10 @@ export async function packageComponents() {
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     const check = validateComponentJson(manifest);
     if (!check.ok) {
-      throw new Error(`packages/${pkg}/component.json invalid: ${check.errors.join("; ")}`);
+      throw new Error(`internal_plugins/${pkg}/component.json invalid: ${check.errors.join("; ")}`);
     }
     if (!existsSync(bundlePath)) {
-      throw new Error(`packages/${pkg}: missing dist/index.cjs — run npm run build first`);
+      throw new Error(`internal_plugins/${pkg}: missing dist/index.cjs â€” run npm run build first`);
     }
 
     const zip = new JSZip();
@@ -89,8 +89,8 @@ export async function packageComponents() {
       zip.file("LICENSES/NOTICE.txt", NOTICE_FALLBACK, { date: ZIP_DATE });
     }
 
-    // Pin EVERY entry — including implicit directory entries like LICENSES/
-    // that JSZip stamps with the current time — to the fixed DOS timestamp.
+    // Pin EVERY entry â€” including implicit directory entries like LICENSES/
+    // that JSZip stamps with the current time â€” to the fixed DOS timestamp.
     // Without this, rebuilds produce different SHA-256s and defeat the
     // cumulative manifest's unchanged-artifact detection.
     for (const entry of Object.values(zip.files)) entry.date = ZIP_DATE;
@@ -104,7 +104,7 @@ export async function packageComponents() {
 
   // Remove stale ZIPs from previous builds so dist/components only holds
   // artifacts referenced by the current package set. Older versions remain
-  // downloadable from their immutable release tags — the cumulative manifest
+  // downloadable from their immutable release tags â€” the cumulative manifest
   // keeps pointing at those URLs.
   const keep = new Set(written.map((p) => p.split(sep).pop()));
   for (const f of readdirSync(OUT_DIR)) {

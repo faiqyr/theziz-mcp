@@ -1,0 +1,49 @@
+{
+  "name": "thesis-abstract-reviewer",
+  "displayName": "Thesis Abstract Reviewer",
+  "version": "1.0.0",
+  "description": "Reviews an academic thesis abstract or conference abstract against a structured rubric — clarity, contribution, methodology, results, and keywords — and returns scored, actionable revision suggestions.",
+  "category": "academic-writing",
+  "author": {
+    "name": "TheZiz"
+  },
+  "sourceRepo": "faiqyr/theziz-mcp",
+  "id": "thesis-abstract-reviewer",
+  "slug": "thesis-abstract-reviewer",
+  "legacyId": "thesis-abstract-reviewer",
+  "kind": "skill",
+  "status": "published",
+  "distributionPolicy": "available",
+  "trustTier": "community",
+  "sourceType": "official",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "distributionMode": "skill-package",
+  "ownership": "internal",
+  "installPolicy": "optional",
+  "lifecycleStatus": "published",
+  "externalRuntimeType": "skill",
+  "components": {
+    "hasSkills": true,
+    "hasConnectors": false,
+    "hasLocalRuntime": false
+  },
+  "skillPaths": [
+    "skills/thesis-abstract-reviewer"
+  ],
+  "license": "MIT",
+  "statusHistory": [
+    {
+      "status": "published",
+      "actor": "registry-migration",
+      "at": "2026-12-30T12:50:11.204Z",
+      "reason": "migrated from skills/ package"
+    }
+  ]
+}

@@ -1,12 +1,12 @@
-name: validate-registry
+﻿name: validate-registry
 
 on:
   push:
     paths:
-      - "registry/**"
-      - "skills/**"
-      - "packages/**/component.json"
-      - "shared/schemas/**"
+      - "internal_plugins/**"
+      - "internal_plugins/**/skills/**"
+      - "internal_plugins/**/component.json"
+      - "schemas/**"
       - "scripts/registry-core.mjs"
       - "scripts/generate-registry-index.mjs"
       - "scripts/validate-registry.mjs"
@@ -14,10 +14,10 @@ on:
       - ".github/workflows/validate-registry.yml"
   pull_request:
     paths:
-      - "registry/**"
-      - "skills/**"
-      - "packages/**/component.json"
-      - "shared/schemas/**"
+      - "internal_plugins/**"
+      - "internal_plugins/**/skills/**"
+      - "internal_plugins/**/component.json"
+      - "schemas/**"
       - "scripts/registry-core.mjs"
       - "scripts/generate-registry-index.mjs"
       - "scripts/validate-registry.mjs"
@@ -44,6 +44,8 @@ jobs:
 
       - name: Validate registry (manifests, skills, index freshness)
         run: npm run validate:registry
+      - name: Sync registry catalog
+        run: npm run sync:registry
 
       - name: Run tests
         run: npm test
