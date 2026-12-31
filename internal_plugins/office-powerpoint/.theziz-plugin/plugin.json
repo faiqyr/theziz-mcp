@@ -11,7 +11,7 @@
   "slug": "office.powerpoint",
   "legacyId": "office.powerpoint",
   "kind": "plugin",
-  "status": "published",
+  "status": "unpublished",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -31,7 +31,7 @@
   "distributionMode": "ota-component",
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "published",
+  "lifecycleStatus": "suspended",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -41,7 +41,7 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T14:47:59.582Z",
+  "updatedAt": "2026-12-31T15:50:28.591Z",
   "statusHistory": [
     {
       "status": "suspended",
@@ -66,6 +66,12 @@
       "at": "2026-12-31T14:47:59.582Z",
       "status": "published",
       "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T15:50:28.591Z",
+      "status": "unpublished",
+      "reason": "admin update → unpublished"
     }
   ],
   "install": "bundled",
