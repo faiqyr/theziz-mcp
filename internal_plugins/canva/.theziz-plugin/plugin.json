@@ -2,7 +2,7 @@
   "name": "canva",
   "displayName": "canva theziz",
   "version": "0.1.0",
-  "description": "s",
+  "description": "Hubungkan TheZiz ke server MCP Canva untuk mencari, membuat, dan mengelola desain langsung dari percakapan.",
   "category": "design-media",
   "author": "Theziz",
   "homepageUrl": null,
@@ -23,7 +23,7 @@
   ],
   "permissions": [],
   "dependencies": [],
-  "extensionType": "plugin",
+  "extensionType": "remote-mcp",
   "componentId": null,
   "capabilities": [],
   "ownership": "internal",
@@ -33,12 +33,12 @@
   "components": {
     "hasSkills": false,
     "hasConnectors": true,
-    "hasLocalRuntime": true
+    "hasLocalRuntime": false
   },
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T17:47:44.383Z",
+  "updatedAt": "2026-12-31T18:14:25.264Z",
   "statusHistory": [
     {
       "status": "draft",
@@ -80,5 +80,34 @@
   "install": "bundled",
   "pluginName": "canva",
   "pluginSource": "./internal_plugins/canva",
-  "publishedAt": "2026-12-31T17:24:31.141Z"
+  "publishedAt": "2026-12-31T17:24:31.141Z",
+  "connection": {
+    "mode": "remote-mcp",
+    "transport": "streamable-http",
+    "endpoint": " https://mcp.canva.com/mcp",
+    "interactive": true
+  },
+  "hasConnector": true,
+  "hasSkills": false,
+  "tagline": "Integrasi desain Canva langsung dari TheZiz lewat Remote MCP.",
+  "longDescription": "Integrasi **Canva** untuk TheZiz melalui protokol **Remote MCP (`streamable-http`)**.\n\n### Fitur Utama\n- Mencari desain, aset, dan folder kerja Canva yang dapat diakses akun pengguna.\n- Membantu menyusun struktur konten, teks, dan daftar revisi untuk desain.\n- Membaca dan mengelola komentar desain sesuai izin akun yang diberikan.\n\n### Persyaratan & Keamanan\n- Memerlukan endpoint server MCP HTTPS aktif dan (bila terhubung ke akun Canva asli) autentikasi OAuth pengguna.\n- Tidak memasang paket runtime lokal maupun mengubah file lokal secara otomatis.\n- Kredensial autentikasi disimpan aman di sisi klien/keyring sesuai kebijakan autentikasi TheZiz.\n",
+  "categories": [],
+  "workflowTags": [
+    "design",
+    "presentation",
+    "templates",
+    "graphics",
+    "social-media"
+  ],
+  "tryPrompts": [],
+  "relatedIds": [],
+  "security": {
+    "egressDomains": [
+      "mcp.canva.com"
+    ]
+  },
+  "auth": {
+    "method": "none"
+  },
+  "distributionMode": "remote-mcp"
 }
