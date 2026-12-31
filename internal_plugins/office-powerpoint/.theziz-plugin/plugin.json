@@ -31,7 +31,7 @@
   "distributionMode": "ota-component",
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "suspended",
+  "lifecycleStatus": "published",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -41,13 +41,31 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T14:11:30.159Z",
+  "updatedAt": "2026-12-31T14:47:35.806Z",
   "statusHistory": [
     {
       "status": "suspended",
       "actor": "registry-migration",
       "at": "2026-12-30T06:28:32.172Z",
       "reason": "migrated from registry/extensions manifest"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T14:47:35.806Z",
+      "status": "in_review",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T14:47:35.806Z",
+      "status": "approved",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T14:47:35.806Z",
+      "status": "published",
+      "reason": "admin update → published"
     }
   ],
   "install": "bundled",
