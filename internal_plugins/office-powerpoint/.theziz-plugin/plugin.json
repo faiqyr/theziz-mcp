@@ -41,7 +41,7 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T14:47:35.806Z",
+  "updatedAt": "2026-12-31T14:47:59.582Z",
   "statusHistory": [
     {
       "status": "suspended",
@@ -51,19 +51,19 @@
     },
     {
       "actor": "faiqyr11@gmail.com",
-      "at": "2026-12-31T14:47:35.806Z",
+      "at": "2026-12-31T14:47:59.582Z",
       "status": "in_review",
       "reason": "admin update → published"
     },
     {
       "actor": "faiqyr11@gmail.com",
-      "at": "2026-12-31T14:47:35.806Z",
+      "at": "2026-12-31T14:47:59.582Z",
       "status": "approved",
       "reason": "admin update → published"
     },
     {
       "actor": "faiqyr11@gmail.com",
-      "at": "2026-12-31T14:47:35.806Z",
+      "at": "2026-12-31T14:47:59.582Z",
       "status": "published",
       "reason": "admin update → published"
     }
