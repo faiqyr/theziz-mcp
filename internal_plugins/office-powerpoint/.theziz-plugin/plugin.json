@@ -41,7 +41,7 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T14:08:35.509Z",
+  "updatedAt": "2026-12-31T14:11:30.159Z",
   "statusHistory": [
     {
       "status": "suspended",
@@ -53,5 +53,5 @@
   "install": "bundled",
   "pluginName": "office-powerpoint",
   "pluginSource": "./internal_plugins/office-powerpoint",
-  "publishedAt": "2026-12-31T14:08:35.509Z"
+  "publishedAt": "2026-12-31T14:11:30.159Z"
 }
