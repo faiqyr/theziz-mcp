@@ -4,16 +4,14 @@
   "version": "0.1.0",
   "description": "s",
   "category": "design-media",
-  "author": {
-    "name": "Theziz"
-  },
+  "author": "Theziz",
   "homepageUrl": null,
   "sourceRepo": "faiqyr/theziz-mcp",
   "id": "canva",
   "slug": "canva",
   "legacyId": "canva",
   "kind": "plugin",
-  "status": "draft",
+  "status": "published",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -30,7 +28,7 @@
   "capabilities": [],
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "draft",
+  "lifecycleStatus": "published",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -40,13 +38,41 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T17:23:50.671Z",
+  "updatedAt": "2026-12-31T17:24:31.141Z",
   "statusHistory": [
     {
       "status": "draft",
       "actor": "faiqyr11@gmail.com",
       "at": "2026-12-31T17:23:50.671Z",
       "reason": "created via admin"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T17:24:31.141Z",
+      "status": "submitted",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T17:24:31.141Z",
+      "status": "in_review",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T17:24:31.141Z",
+      "status": "approved",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T17:24:31.141Z",
+      "status": "published",
+      "reason": "admin update → published"
     }
-  ]
+  ],
+  "install": "bundled",
+  "pluginName": "canva",
+  "pluginSource": "./internal_plugins/canva",
+  "publishedAt": "2026-12-31T17:24:31.141Z"
 }
