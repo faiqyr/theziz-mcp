@@ -1,0 +1,52 @@
+{
+  "name": "canva",
+  "displayName": "canva theziz",
+  "version": "0.1.0",
+  "description": "s",
+  "category": "design-media",
+  "author": {
+    "name": "Theziz"
+  },
+  "homepageUrl": null,
+  "sourceRepo": "faiqyr/theziz-mcp",
+  "id": "canva",
+  "slug": "canva",
+  "legacyId": "canva",
+  "kind": "plugin",
+  "status": "draft",
+  "distributionPolicy": "available",
+  "trustTier": "verified",
+  "sourceType": "official",
+  "minThezizVersion": "1.0.0",
+  "minDesktopVersion": "1.0.0",
+  "apiVersion": 1,
+  "supportedPlatforms": [
+    "win32"
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "extensionType": "plugin",
+  "componentId": null,
+  "capabilities": [],
+  "ownership": "internal",
+  "installPolicy": "bundled",
+  "lifecycleStatus": "draft",
+  "externalRuntimeType": "local-component",
+  "components": {
+    "hasSkills": false,
+    "hasConnectors": true,
+    "hasLocalRuntime": true
+  },
+  "license": "MIT",
+  "iconUrl": null,
+  "changelog": [],
+  "updatedAt": "2026-12-31T17:23:50.671Z",
+  "statusHistory": [
+    {
+      "status": "draft",
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T17:23:50.671Z",
+      "reason": "created via admin"
+    }
+  ]
+}

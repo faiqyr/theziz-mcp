@@ -77,6 +77,13 @@
       "ownership": "internal",
       "install": "optional",
       "legacyId": "thesis-abstract-reviewer"
+    },
+    {
+      "name": "canva",
+      "source": "./internal_plugins/canva",
+      "ownership": "internal",
+      "install": "bundled",
+      "legacyId": "canva"
     }
   ]
 }
