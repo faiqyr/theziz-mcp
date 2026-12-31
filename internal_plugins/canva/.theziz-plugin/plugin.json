@@ -11,7 +11,7 @@
   "slug": "canva",
   "legacyId": "canva",
   "kind": "plugin",
-  "status": "unpublished",
+  "status": "published",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -28,7 +28,7 @@
   "capabilities": [],
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "suspended",
+  "lifecycleStatus": "published",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -38,7 +38,7 @@
   "license": "MIT",
   "iconUrl": null,
   "changelog": [],
-  "updatedAt": "2026-12-31T18:14:25.264Z",
+  "updatedAt": "2026-12-31T18:14:46.324Z",
   "statusHistory": [
     {
       "status": "draft",
@@ -75,6 +75,24 @@
       "at": "2026-12-31T17:47:44.383Z",
       "status": "suspended",
       "reason": "admin update → unpublished"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T18:14:46.324Z",
+      "status": "in_review",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T18:14:46.324Z",
+      "status": "approved",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T18:14:46.324Z",
+      "status": "published",
+      "reason": "admin update → published"
     }
   ],
   "install": "bundled",
