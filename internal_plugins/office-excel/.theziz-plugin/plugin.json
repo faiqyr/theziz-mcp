@@ -4,16 +4,14 @@
   "version": "1.1.0",
   "description": "Ini adalah Spreadsheet creation and analysis tools for Theziz Desktop.",
   "category": "office",
-  "author": {
-    "name": "Theziz"
-  },
+  "author": "Theziz",
   "homepageUrl": "https://theziz.my.id",
   "sourceRepo": "faiqyr/theziz-mcp",
   "id": "office.excel",
   "slug": "office.excel",
   "legacyId": "office.excel",
   "kind": "plugin",
-  "status": "published",
+  "status": "unpublished",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -33,7 +31,7 @@
   "distributionMode": "ota-component",
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "published",
+  "lifecycleStatus": "suspended",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -44,13 +42,22 @@
   "iconUrl": null,
   "changelog": [],
   "publishedAt": "2026-12-29T05:15:35.679Z",
-  "updatedAt": "2026-12-30T06:29:47.250Z",
+  "updatedAt": "2026-12-31T15:20:52.604Z",
   "statusHistory": [
     {
       "status": "published",
       "actor": "registry-migration",
       "at": "2026-12-30T06:29:47.250Z",
       "reason": "migrated from registry/extensions manifest"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2026-12-31T15:20:52.604Z",
+      "status": "unpublished",
+      "reason": "admin update → unpublished"
     }
-  ]
+  ],
+  "install": "bundled",
+  "pluginName": "office-excel",
+  "pluginSource": "./internal_plugins/office-excel"
 }
