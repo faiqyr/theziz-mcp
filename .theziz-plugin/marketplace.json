@@ -77,6 +77,13 @@
       "ownership": "internal",
       "install": "optional",
       "legacyId": "thesis-abstract-reviewer"
+    },
+    {
+      "name": "figma-mcp",
+      "source": "./internal_plugins/figma-mcp",
+      "ownership": "internal",
+      "install": "optional",
+      "legacyId": "figma-mcp"
     }
   ]
 }
