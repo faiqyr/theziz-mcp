@@ -11,7 +11,7 @@
   "slug": "figma-mcp",
   "legacyId": "figma-mcp",
   "kind": "plugin",
-  "status": "unpublished",
+  "status": "published",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -33,7 +33,7 @@
   ],
   "ownership": "internal",
   "installPolicy": "optional",
-  "lifecycleStatus": "suspended",
+  "lifecycleStatus": "published",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -46,7 +46,7 @@
     "v0.1.0 - Pendaftaran awal integrasi Remote MCP Figma (tanpa paket OTA lokal)."
   ],
   "publishedAt": "2027-01-02T14:34:46.703Z",
-  "updatedAt": "2027-01-02T15:07:18.286Z",
+  "updatedAt": "2027-01-02T15:08:29.674Z",
   "statusHistory": [
     {
       "status": "draft",
@@ -83,6 +83,24 @@
       "at": "2027-01-02T15:07:18.286Z",
       "status": "suspended",
       "reason": "admin update → unpublished"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T15:08:29.674Z",
+      "status": "in_review",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T15:08:29.674Z",
+      "status": "approved",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T15:08:29.674Z",
+      "status": "published",
+      "reason": "admin update → published"
     }
   ],
   "distributionMode": "remote-mcp",
