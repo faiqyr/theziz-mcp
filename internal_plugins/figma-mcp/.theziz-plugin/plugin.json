@@ -4,16 +4,14 @@
   "version": "0.1.0",
   "description": "Hubungkan TheZiz ke server MCP Figma untuk membaca frame, komponen, desain, dan komentar langsung dari percakapan.",
   "category": "design-media",
-  "author": {
-    "name": "TheZiz"
-  },
+  "author": "TheZiz",
   "homepageUrl": "https://github.com/faiqyr/theziz-mcp",
   "sourceRepo": "faiqyr/theziz-mcp",
   "id": "figma-mcp",
   "slug": "figma-mcp",
   "legacyId": "figma-mcp",
   "kind": "plugin",
-  "status": "published",
+  "status": "unpublished",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -35,7 +33,7 @@
   ],
   "ownership": "internal",
   "installPolicy": "optional",
-  "lifecycleStatus": "published",
+  "lifecycleStatus": "suspended",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -48,7 +46,7 @@
     "v0.1.0 - Pendaftaran awal integrasi Remote MCP Figma (tanpa paket OTA lokal)."
   ],
   "publishedAt": "2027-01-02T14:34:46.703Z",
-  "updatedAt": "2027-01-02T14:34:46.703Z",
+  "updatedAt": "2027-01-02T15:07:18.286Z",
   "statusHistory": [
     {
       "status": "draft",
@@ -79,7 +77,16 @@
       "actor": "faiqyr11@gmail.com",
       "at": "2027-01-02T14:34:46.703Z",
       "reason": "publish requested at creation"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T15:07:18.286Z",
+      "status": "suspended",
+      "reason": "admin update → unpublished"
     }
   ],
-  "distributionMode": "remote-mcp"
+  "distributionMode": "remote-mcp",
+  "install": "optional",
+  "pluginName": "figma-mcp",
+  "pluginSource": "./internal_plugins/figma-mcp"
 }
