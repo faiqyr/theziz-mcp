@@ -11,7 +11,7 @@
   "slug": "office.excel",
   "legacyId": "office.excel",
   "kind": "plugin",
-  "status": "unpublished",
+  "status": "published",
   "distributionPolicy": "available",
   "trustTier": "verified",
   "sourceType": "official",
@@ -31,7 +31,7 @@
   "distributionMode": "ota-component",
   "ownership": "internal",
   "installPolicy": "bundled",
-  "lifecycleStatus": "suspended",
+  "lifecycleStatus": "published",
   "externalRuntimeType": "local-component",
   "components": {
     "hasSkills": false,
@@ -42,7 +42,7 @@
   "iconUrl": null,
   "changelog": [],
   "publishedAt": "2026-12-29T05:15:35.679Z",
-  "updatedAt": "2027-01-02T14:27:26.231Z",
+  "updatedAt": "2027-01-02T14:27:43.271Z",
   "statusHistory": [
     {
       "status": "published",
@@ -175,6 +175,24 @@
       "at": "2027-01-02T14:27:26.231Z",
       "status": "suspended",
       "reason": "admin update → unpublished"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T14:27:43.271Z",
+      "status": "in_review",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T14:27:43.271Z",
+      "status": "approved",
+      "reason": "admin update → published"
+    },
+    {
+      "actor": "faiqyr11@gmail.com",
+      "at": "2027-01-02T14:27:43.271Z",
+      "status": "published",
+      "reason": "admin update → published"
     }
   ],
   "install": "bundled",
